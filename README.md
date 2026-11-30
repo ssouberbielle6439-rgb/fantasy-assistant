@@ -1,8 +1,10 @@
 # fantasy-assistant
 
+[![Tests](https://github.com/ssouberbielle6439-rgb/fantasy-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/ssouberbielle6439-rgb/fantasy-assistant/actions/workflows/tests.yml)
+
 In Sleeper's **Lock-In Mode** for fantasy basketball, only one game per player counts each week. After each game you choose: **lock** the score, or **pass** and let his next game replace it, with no going back. This app treats that as an *optimal stopping* problem. It reads my real league from Sleeper, forecasts every player's remaining games, and tells me what to lock, which slot to lock it in, and why. A Gemini chat lets me ask about it in plain English, and every number in its answers comes from the app.
 
-**Built with:** Python, Sleeper API, Gemini function calling, pytest (275 tests)
+**Built with:** Python, Sleeper API, Gemini function calling, pytest
 
 ## Example
 
@@ -51,7 +53,7 @@ service.py, the engine
 
 ## How it's tested
 
-- **275 automated tests** (pytest, about 4 seconds). Every bug found in my real league gets a regression test named after the situation, such as `test_wednesday_11_18_smith_jr_in_2nd_quarter_stays_in_f_no_free_roll_for_marshall`.
+- **Automated tests** (pytest, about 4 seconds). Every bug found in my real league gets a regression test named after the situation, such as `test_wednesday_11_18_smith_jr_in_2nd_quarter_stays_in_f_no_free_roll_for_marshall`.
 - **Profile backtest over 1,825 games.** `scripts/backtest_profiles.py` replays this season for all 179 rostered players, forecasting each game from only the games before it. The weighting it picked cut forecast bias from +0.58 to +0.23 points per game.
 - **Record and replay for the refactor.** Before moving the engine into `service.py`, I recorded every API response during real runs with games live, then replayed them through the old and new code. Output and saved files matched for 6 commands and 15 edge cases.
 - **Live checks against Sleeper.** Our scoring matches Sleeper's to the decimal (104 of 108 starter slots league-wide in week 2, and the other 4 were correct zeros for players who sat out). I polled 15 live games every 2 minutes to learn how game status and stats change, which is how the app knows when a score is final.
