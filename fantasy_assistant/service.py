@@ -35,8 +35,10 @@ import os
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from . import advice_log, gamelogs, locks, schedule, sleeper, sleeper_stats, slot_scores, winprob
+from . import (advice_log, gamelogs, locks, odds_review, schedule, sleeper, sleeper_stats,
+               slot_scores, week_results, winprob)
 from .advice_log import Call, SlotOutcome
+from .odds_review import OddsDisagreement, WeekFinal
 from .lineup import (LOCK_TARGET, FutureGame, LockMove, Slot, TodayMove, WeekPlan, alternatives,
                      apply_moves, can_fill, depth_label, final_scores, lock_floor, pass_values,
                      plan_week, player_values, recommend_locks, slot_flexibility, slot_labels,
@@ -388,7 +390,9 @@ def _advise(team: Team, lineup: Lineup, now: datetime,
     started_day = statuses is None and now.hour >= schedule.FALLBACK_TIPOFF_HOUR
     first_day = now.date() + timedelta(days=1) if started_day else now.date()
     days = [d for d in lineup.days if d >= first_day]
-    season = schedule.season_games(CURRENT_SEASON)
+    # The schedule's fallback note (NBA.com down: saved copy or Sleeper's
+    # schedule) joins the other warnings instead of printing straight away.
+    season = schedule.season_games(CURRENT_SEASON, note=warnings.append)
     future: dict[date, list[FutureGame]] = {d: [] for d in days}
     positions = team.positions
     # A starter whose game is on right now ("playing now") can move between
@@ -1132,10 +1136,13 @@ def week_grid(team: Team, now: datetime) -> WeekGrid:
     It doesn't know who's starting, so a game on now isn't counted in `left`
     (it only counts for a starter; see advise).
     """
-    season = schedule.season_games(CURRENT_SEASON)
+    warnings: list[str] = []
+    season = schedule.season_games(CURRENT_SEASON, note=warnings.append)
     today = now.date()
     days = schedule.fantasy_week(today)
     statuses, problem = today_statuses(today)
+    if problem:
+        warnings.append(problem)
     ir = team.injured_reserve
     per_day = {d: 0 for d in days}
     rows = []
@@ -1155,7 +1162,7 @@ def week_grid(team: Team, now: datetime) -> WeekGrid:
                             len(to_come), chance[0] if chance else None,
                             schedule.tipoff_note(to_come, today), live,
                             min(to_come) if to_come else None))
-    return WeekGrid(days, today, rows, per_day, [problem] if problem else [])
+    return WeekGrid(days, today, rows, per_day, warnings)
 
 
 # ---------- Injuries ----------
@@ -1217,9 +1224,18 @@ class Review:
     forecast_pairs: list[tuple[float, float]]  # (Exp, actual) per finished open slot
     lineup_warnings: list[str]             # while scoring the slots
     log_warnings: list[str]                # while loading game logs to grade the calls
+    # Win probability (odds_review.py): the odds calls that disagreed, each once,
+    # and each finished week's final totals (week_start -> WeekFinal; no entry
+    # for a bye, or when the totals couldn't be worked out).
+    odds: list[OddsDisagreement] = field(default_factory=list)
+    finals: dict[str, WeekFinal] = field(default_factory=dict)
+    today: date | None = None
 
     def calls_in_run(self, run_id: int) -> list[Call]:
         return [c for c in self.calls if c.run_id == run_id]
+
+    def odds_in_run(self, run_id: int) -> list[OddsDisagreement]:
+        return [d for d in self.odds if d.run_id == run_id]
 
     @property
     def forecast_gap(self) -> float | None:
@@ -1228,41 +1244,130 @@ class Review:
             return None
         return sum(actual - exp for exp, actual in self.forecast_pairs) / len(self.forecast_pairs)
 
+    def unconfirmed(self) -> list[WeekFinal]:
+        """Finished weeks whose result you haven't confirmed yet, oldest first."""
+        return [f for _, f in sorted(self.finals.items()) if f.result is None]
 
-def review(team: Team, entries: list[dict], today: date) -> Review:
+    def settle(self, saved: dict[str, dict]) -> None:
+        """Apply the confirmed answers (week_results.load(): who won, and the
+        Sleeper app's final score if you typed it) and grade the matchups.
+        Called by review, and again after the CLI asks."""
+        for week_start, final in self.finals.items():
+            answer = saved.get(week_start, {})
+            final.result = answer.get("result")
+            final.app_mine, final.app_theirs = answer.get("app_mine"), answer.get("app_theirs")
+        for d in self.odds:
+            over = self.today is not None and advice_log.week_is_over(d.week_start, self.today)
+            odds_review.grade_matchup(d, self.finals.get(d.week_start), over)
+
+    @property
+    def odds_summary(self) -> odds_review.OddsSummary:
+        return odds_review.summarize(self.odds)
+
+    @property
+    def calibration(self) -> list[odds_review.CalibrationRow]:
+        """The saved win probabilities against the confirmed results."""
+        results = {w: f.result for w, f in self.finals.items() if f.result}
+        return odds_review.calibration(odds_review.daily_forecasts(self.entries, results))
+
+
+def _week_end_slots(team: Team, week_no: int, monday: date, saved: dict[str, dict]
+                    ) -> tuple[list[Slot], float, list[str]]:
+    """(a team's slots for a week scored the way advise scores them, Sleeper's
+    API total for comparison, warnings). Ours: Sleeper's lineup, box scores,
+    and the saved locks with their saved game."""
+    slots = sleeper_slots(team, week_no)
+    sleepers = round(sum(s.score for s in slots), 1)   # Sleeper's `points` is this sum
+    games, warnings = games_this_week(
+        team, [s.player_id for s in slots] + [lk["player_id"] for lk in saved.values()],
+        [monday + timedelta(days=i) for i in range(7)])
+    slot_scores.rescore_locks(saved, games)
+    slot_scores.score_open_slots(slots, games)
+    locks.lock_slots(slots, list(saved), saved, kept=True)
+    return slots, sleepers, warnings
+
+
+def _week_final(team: Team, week_no: int, monday: date, mine: list[Slot], mine_sleeper: float
+                ) -> tuple[WeekFinal | None, list[str]]:
+    """(how a finished week ended, warnings). None for a bye, or if the
+    opponent can't be loaded (a warning says why; the rest of review goes on).
+    Their total is ours only when their locks were saved that week; without
+    them every slot would get its last game, so Sleeper's number is used."""
+    try:
+        opp = opponent_team(team, week_no)
+        if opp is None:
+            return None, []
+        saved = locks.load(monday, locks.OPPONENT)
+        if saved:
+            slots, theirs_sleeper, warnings = _week_end_slots(opp, week_no, monday, saved)
+            theirs_ours = round(sum(s.score for s in slots), 1)
+        else:   # no need for their box scores
+            theirs_sleeper = round(sum(s.score for s in sleeper_slots(opp, week_no)), 1)
+            theirs_ours, warnings = None, []
+    except Exception as err:   # extra information: never break review
+        return None, [f"couldn't work out week {week_no}'s final totals "
+                      f"({type(err).__name__}: {err})"]
+    final = WeekFinal(monday.isoformat(), week_no, opp.team_name,
+                      round(sum(s.score for s in mine), 1), mine_sleeper,
+                      theirs_ours, theirs_sleeper)
+    return final, warnings
+
+
+def confirm_result(final: WeekFinal, result: str,
+                   app_score: tuple[float, float] | None = None) -> None:
+    """Save who won a week (WON / LOST / TIED), as you confirmed it, and the
+    Sleeper app's final score (yours, theirs) if you typed it."""
+    week_results.save(final.week_start, result, final.mine, final.theirs,
+                      "sleeper" if final.theirs_is_sleepers else "ours", app_score)
+    final.result = result
+    final.app_mine, final.app_theirs = app_score if app_score else (None, None)
+
+
+def review(team: Team, entries: list[dict], today: date, finals: bool = True) -> Review:
     """Grade the saved advice `entries` (from saved_advice) against what happened.
 
     Each slot is scored the same way as advise: Sleeper's lineup, our scores
     from box scores, and saved locks with their saved game. Every call is
-    graded on the player's next game (advice_log.review).
+    graded on the player's next game (advice_log.review), and so is every odds
+    call that disagreed (odds_review). For each finished week with saved odds
+    the final totals are worked out too (`finals=False` skips them and the opponent downloads
+    they need; the chat does), and the matchups are graded with the results
+    you've confirmed (week_results).
     """
-    outcomes_by_week, lineup_warnings = {}, []
+    outcomes_by_week, lineup_warnings, week_finals = {}, [], {}
     for week_start, week_no in sorted({(e["week_start"], e["week"]) for e in entries}):
         monday = date.fromisoformat(week_start)
         saved = locks.load(monday)
         over = advice_log.week_is_over(week_start, today)
-        slots = sleeper_slots(team, week_no)
-        games, warnings = games_this_week(
-            team, [s.player_id for s in slots] + [lk["player_id"] for lk in saved.values()],
-            [monday + timedelta(days=i) for i in range(7)])
+        slots, mine_sleeper, warnings = _week_end_slots(team, week_no, monday, saved)
         lineup_warnings += warnings
-        slot_scores.rescore_locks(saved, games)
-        slot_scores.score_open_slots(slots, games)
-        locks.lock_slots(slots, list(saved), saved, kept=True)
         outcomes = {}
         for s in slots:
             is_locked = s.locked and bool(s.player_id)
             outcomes[s.label] = SlotOutcome(s.player_id, s.score, is_locked, over or is_locked)
         outcomes_by_week[week_start] = outcomes
+        # Final totals only where the odds were saved (from 11/22): the matchup
+        # grades and the calibration check are all they're for.
+        has_odds = any(e.get("win_probability") for e in entries if e["week_start"] == week_start)
+        if finals and over and has_odds:
+            final, warnings = _week_final(team, week_no, monday, slots, mine_sleeper)
+            lineup_warnings += warnings
+            if final:
+                week_finals[week_start] = final
 
     # Box scores for everyone the advice was about.
     log_warnings: list[str] = []
-    called = {c.player_id for e in entries for c in advice_log.calls_in(e)}
+    called = ({c.player_id for e in entries for c in advice_log.calls_in(e)}
+              | {d.player_id for e in entries for d in odds_review.disagreements_in(e)})
     points = {pid: points_by_day(team, pid, log_warnings) for pid in called}
     calls = advice_log.review(entries, outcomes_by_week, points, today)
-    return Review(entries, calls, advice_log.tally(calls), advice_log.override_record(calls),
-                  advice_log.forecast_check(entries, outcomes_by_week),
-                  lineup_warnings, log_warnings)
+    result = Review(entries, calls, advice_log.tally(calls), advice_log.override_record(calls),
+                    advice_log.forecast_check(entries, outcomes_by_week),
+                    lineup_warnings, log_warnings,
+                    odds_review.odds_disagreements(entries, outcomes_by_week, points, today),
+                    week_finals, today)
+    result.settle(week_results.load())
+    return result
 
 
 def points_by_day(team: Team, pid: str, warnings: list[str]) -> dict[date, float]:

@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import advice_log, locks
+from . import advice_log, locks, week_results
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DIR = PROJECT_DIR / "data"
@@ -42,7 +42,8 @@ def merge_folder(source: Path, target: Path) -> list[str]:
 
     The advice log keeps every run and every note, in time order (see
     advice_log.merge). Lock files (yours and your opponent's) are merged slot by
-    slot (see locks.merge).
+    slot (see locks.merge). Confirmed week results are merged week by week
+    (see week_results.merge).
     """
     report = []
     # Your lock files and your opponent's ("opp_locks_*" doesn't match "locks_*").
@@ -65,4 +66,15 @@ def merge_folder(source: Path, target: Path) -> list[str]:
         advice_log.save_all(merged, target_log)
         report.append(f"advice_log.json: {len(mine)} + {len(theirs)} runs -> {len(merged)} "
                       f"(duplicates counted once), renumbered in time order")
+
+    their_results = source / week_results.FILE_NAME
+    if their_results.exists():
+        target_results = target / week_results.FILE_NAME
+        merged, conflicts = week_results.merge(week_results.load(target_results),
+                                               week_results.load(their_results))
+        target.mkdir(parents=True, exist_ok=True)
+        target_results.write_text(json.dumps(merged, indent=2), encoding="utf-8")
+        report.append(f"{week_results.FILE_NAME}: {len(merged)} confirmed week(s)")
+        report += [f"  week of {week}: answered differently on each computer; kept this "
+                   f"one's. Check it in Sleeper's app." for week in conflicts]
     return report

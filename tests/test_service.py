@@ -70,9 +70,8 @@ class FrozenWeek:
         monkeypatch.setattr(sleeper, "get_state", lambda sport="nba": {"week": 2})
         monkeypatch.setattr(sleeper, "get_matchups", lambda league_id, week: [
             {"roster_id": 1, "starters": STARTERS, "starters_points": self.sleeper_points}])
-        monkeypatch.setattr(schedule, "season_games", lambda season: [
-            schedule.Game(r["game_id"], date.fromisoformat(r["date"]), r["home"]["team"],
-                          r["away"]["team"]) for r in self.rows])
+        self.schedule_note: str | None = None   # set: the schedule's fallback note
+        monkeypatch.setattr(schedule, "season_games", self._season_games)
         monkeypatch.setattr(sleeper_stats, "_get_json", self._get_json)
         self.at(FRIDAY_NOON)
 
@@ -88,6 +87,14 @@ class FrozenWeek:
         d = date.fromisoformat(day)
         today = self.now.date()
         return "complete" if d < today else self.today_status if d == today else "pre_game"
+
+    def _season_games(self, season: str, note=print) -> list[schedule.Game]:
+        """The NBA.com schedule; calls `note` like the real fallback when
+        `schedule_note` is set (NBA.com down, saved copy used)."""
+        if self.schedule_note:
+            note(self.schedule_note)
+        return [schedule.Game(r["game_id"], date.fromisoformat(r["date"]), r["home"]["team"],
+                              r["away"]["team"]) for r in self.rows]
 
     def _get_json(self, path: str):
         if path.startswith("/schedule/"):
@@ -343,6 +350,17 @@ def test_week_grid_friday_noon(week):
     assert grid.playing_per_day[date(2026, 10, 30)] == 3   # Murray, Smith Jr., the rookie
     assert grid.warnings == []
     assert smith.next_game == date(2026, 10, 30)   # tonight's game hasn't tipped off
+
+
+def test_schedule_fallback_note_is_a_warning_not_a_print(week, capsys):
+    """NBA.com's schedule down (as on 12/15): the note joins the warnings of
+    advise and the week grid, printed by the CLI with the others."""
+    week.schedule_note = "couldn't download NBA.com's schedule; using the copy saved 11/26"
+    team, advice = friday_advice(week)
+    grid = service.week_grid(team, FRIDAY_NOON)
+    assert week.schedule_note in advice.warnings
+    assert grid.warnings == [week.schedule_note]
+    assert capsys.readouterr().out == ""
 
 
 # ---------- Injuries ----------

@@ -18,12 +18,13 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from datetime import date, datetime
 
 from dotenv import load_dotenv
 
-from . import service, state
+from . import service, state, week_results
 
 
 def _print_warnings(warnings: list[str]) -> None:
@@ -430,6 +431,112 @@ def _time_text(iso: str) -> str:
     return f"{t:%a %m/%d} {t.hour % 12 or 12}:{t:%M}{'am' if t.hour < 12 else 'pm'}"
 
 
+def _read_or_none(prompt: str) -> str | None:
+    """input(), but the end of piped input gives None. Unlike _read, it never
+    counts as Enter: a piped `review` must not confirm a result for you."""
+    try:
+        return input(prompt)
+    except EOFError:
+        print()   # end the question's line, so what follows starts on its own
+        return None
+
+
+def _final_lines(f: service.WeekFinal) -> list[str]:
+    """Both teams' totals, ours next to Sleeper's API's."""
+    theirs = (f"{f.theirs:.1f} (Sleeper's number, unconfirmed: you didn't save their locks)"
+              if f.theirs_is_sleepers else
+              f"{f.theirs_ours:.1f} (ours)   Sleeper's API: {f.theirs_sleeper:.1f}")
+    return [f"  You   {f.mine:.1f} (ours)   Sleeper's API: {f.mine_sleeper:.1f}",
+            f"  Them  {theirs}"]
+
+
+NOT_ANSWERED = "  (Not answered; review will ask again next time.)"
+SCORE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(?:-|to|,|\s)\s*(\d+(?:\.\d+)?)\s*$", re.IGNORECASE)
+
+
+def parse_final_score(text: str) -> tuple[float, float] | None:
+    """'274.2-241.1' (also '274.2 - 241.1', '274.2 to 241.1', '274.2 241.1')
+    -> (yours, theirs); None if it isn't two numbers."""
+    m = SCORE.match(text)
+    return (float(m.group(1)), float(m.group(2))) if m else None
+
+
+def _ask_result(f: service.WeekFinal) -> tuple[str, tuple[float, float] | None] | None:
+    """Ask who won a finished week, then its final score from the Sleeper app.
+    Returns (WON or LOST, (yours, theirs) or None if skipped), or None if not
+    answered (nothing is saved then).
+
+    Two questions, each asking one thing (12/15: "You won week 6, 239.7 to
+    212.3. Right?" asked about the winner and the score at once, and a "no" to
+    the score was saved as a loss). The totals are shown for information only:
+    Sleeper's API can be wrong even weeks later, and ours misses locks advise
+    wasn't told about. When they name the same winner, that's the default."""
+    from .odds_review import LOST, WON, outcome
+
+    print(f"\nWeek {f.week} vs {f.opponent} is over. These totals are for information; "
+          f"the Sleeper app's final decides:")
+    for line in _final_lines(f):
+        print(line)
+    default = f.suggested if f.suggested in (WON, LOST) else None
+    if default is None:
+        print("  Our totals and Sleeper's API don't agree on who won.")
+    choices = {WON: "[Y/n]", LOST: "[y/N]", None: "[y/n]"}[default]
+    while True:
+        answer = _read_or_none(f"Did you win week {f.week}? {choices} ")
+        if answer is None:
+            print(NOT_ANSWERED)
+            return None
+        answer = answer.strip().lower()
+        if answer in ("y", "yes", "n", "no"):
+            result = WON if answer.startswith("y") else LOST
+            break
+        if answer == "" and default:
+            result = default
+            break
+        print("  Please answer y or n.")
+
+    while True:
+        typed = _read_or_none("Final score from the Sleeper app, e.g. 274.2-241.1 "
+                              "(Enter to skip): ")
+        if typed is None:
+            print(NOT_ANSWERED)
+            return None
+        if not typed.strip():
+            return result, None
+        score = parse_final_score(typed)
+        if score is None:
+            print("  Please type both scores, yours first, e.g. 274.2-241.1 (or Enter to skip).")
+        elif outcome(score[0] - score[1]) != result:
+            print(f"  That score says you {outcome(score[0] - score[1])}, but you said you "
+                  f"{result}. Type your score first (or Enter to skip).")
+        else:
+            return result, score
+
+
+def _given_up_text(given_up: float, expected: float) -> str:
+    """'gave up 4.2 points (expected 3.1)' or 'gained 18.6 points (expected 7.1)'."""
+    if given_up >= 0:
+        return f"gave up {given_up:.1f} points (expected {expected:.1f})"
+    return f"gained {-given_up:.1f} points (expected {-expected:.1f})"
+
+
+def _odds_review_lines(d: service.OddsDisagreement) -> list[str]:
+    """One disagreement: both calls, the odds call's next-game grade, the matchup grade."""
+    from .odds_review import PENDING as MATCHUP_PENDING
+
+    points = f"{d.points} in {d.points_slot}" if d.points == service.LOCK else d.points
+    odds = f"{d.odds} in {d.odds_slot}" if d.odds == service.LOCK else d.odds
+    repeat = f"  [repeated in #{', #'.join(map(str, d.also_in))}]" if d.also_in else ""
+    given_up = "" if d.given_up is None else f"; {_given_up_text(d.given_up, d.expected_given_up)}"
+    followed = f"you followed the {d.followed} call; " if d.followed else ""
+    matchup = (d.matchup_detail if d.matchup == MATCHUP_PENDING
+               else f"{d.matchup} ({followed}{d.matchup_detail})")
+    return [f"  ODDS  {d.player} {d.score:.1f}: points say {points}, odds say {odds} "
+            f"({d.points_percent}% -> {d.odds_percent}%)",
+            f"        -> odds call {d.verdict}: {d.detail}{given_up}{repeat}",
+            f"        -> matchup: {matchup}"]
+
+
 def cmd_review(args: list[str]) -> int:
     """review      -> grade this week's saved advice (or the latest week with any)
     review all  -> every week"""
@@ -445,6 +552,13 @@ def cmd_review(args: list[str]) -> int:
     print("Checking game logs on Sleeper...")
     _print_warnings(result.log_warnings)
 
+    # Who won each finished week: your answer decides (saved, asked once).
+    for final in result.unconfirmed():
+        answer = _ask_result(final)
+        if answer:
+            service.confirm_result(final, *answer)
+    result.settle(week_results.load())
+
     for e in result.entries:
         print(f"\n#{e['id']}  {_time_text(e['time'])}  (week {e['week']})")
         mine = result.calls_in_run(e["id"])
@@ -457,6 +571,9 @@ def cmd_review(args: list[str]) -> int:
             print(f"  {c.kind:<4}  {what:<26} later: {later}")
             mine_too = " (your override)" if c.override else ""
             print(f"        -> {c.verdict}{mine_too}: {c.detail}{repeat}")
+        for d in result.odds_in_run(e["id"]):
+            for line in _odds_review_lines(d):
+                print(line)
         for n in e.get("notes", []):
             print(f"  note{' (' + n['slot'] + ')' if n.get('slot') else ''}: {n['text']}")
 
@@ -492,9 +609,59 @@ def cmd_review(args: list[str]) -> int:
     n_notes = sum(len(e.get("notes", [])) for e in result.entries)
     if n_notes:
         print(f"  Notes: {n_notes} (shown under their runs)")
+    _print_odds_review(result)
     print("\nEvery call is graded on the player's next game; \"slot ended at\" is shown "
           "for information only.")
     return 0
+
+
+def _print_odds_review(result: service.Review) -> None:
+    """Win probability in review: each finished week's result, the odds calls'
+    summary, and how the saved odds compare with the results."""
+    if not any(e.get("win_probability") for e in result.entries):
+        return   # advice from before win probability (11/22)
+    for _, f in sorted(result.finals.items()):
+        theirs = " (theirs: Sleeper's number, unconfirmed)" if f.theirs_is_sleepers else ""
+        if f.result and f.has_app_score:
+            print(f"  Week {f.week} vs {f.opponent}: you {f.result}, {f.score_text}")
+        elif f.result:
+            print(f"  Week {f.week} vs {f.opponent}: you {f.result}, {f.mine:.1f} to "
+                  f"{f.theirs:.1f}{theirs}")
+        else:
+            print(f"  Week {f.week} vs {f.opponent}: not confirmed yet ({f.mine:.1f} to "
+                  f"{f.theirs:.1f}{theirs}; review asks when run in a terminal)")
+
+    s = result.odds_summary
+    if s.disagreed:
+        times = "time" if s.disagreed == 1 else "times"
+        effect = f"{s.effect:+g}" if s.effect else "0"
+        waiting = s.disagreed - s.matchups_graded
+        waiting = f"; {waiting} not graded yet" if waiting else ""
+        if s.given_up is None:
+            points = "no next games played yet"
+        elif s.given_up >= 0:
+            points = f"points given up {s.given_up:.1f} (expected {s.expected_given_up:.1f})"
+        else:
+            points = f"points gained {-s.given_up:.1f} (expected {-s.expected_given_up:.1f})"
+        print(f"  Odds vs points: disagreed {s.disagreed} {times}; matchup effect {effect} "
+              f"(won {s.won}, lost {s.lost}{waiting}); {points}")
+        if s.graded:
+            print(f"  Odds calls on the next game: {s.right} of {s.graded} right "
+                  f"({s.right / s.graded:.0%})")
+
+    rows = result.calibration
+    print("\nWin probability check (one forecast per day, weeks you confirmed):")
+    if not rows:
+        print("  No confirmed week with saved odds yet.")
+        return
+    for r in rows:
+        weeks = "week" if r.weeks == 1 else "weeks"
+        print(f"  {r.low:>2}-{r.high}%: won {r.wins:g} of {r.forecasts} ({r.won_percent:.0f}%), "
+              f"{r.weeks} {weeks}; average forecast {r.average:.0f}%")
+    n = sum(r.forecasts for r in rows)
+    weeks = len({w for w, f in result.finals.items() if f.result})
+    print(f"  ({n} forecast{'s' if n != 1 else ''} from {weeks} week{'s' if weeks != 1 else ''}. "
+          "If the odds are right, each range wins about as often as its average forecast.)")
 
 
 def cmd_merge(args: list[str]) -> int:
@@ -515,7 +682,7 @@ def cmd_merge(args: list[str]) -> int:
     for line in state.merge_folder(source, target) or ["nothing to merge"]:
         print(f"  {line}")
     print(f"\nThe originals in {source} weren't changed. Once this looks right, you can "
-          f"delete the locks_*.json, opp_locks_*.json and advice_log.json files there.")
+          f"delete the locks_*.json, opp_locks_*.json, advice_log.json and results.json files there.")
     return 0
 
 

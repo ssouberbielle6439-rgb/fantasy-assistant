@@ -586,7 +586,7 @@ class ChatSession:
         if not entries:
             return {"error": "No advice saved yet. Each run of the advise command is saved, "
                              "and review grades those runs."}
-        result = service.review(self.team, entries, self.now.date())
+        result = service.review(self.team, entries, self.now.date(), finals=False)
         tally = {}
         right_total = graded_total = 0
         for kind, counts in result.tally.items():

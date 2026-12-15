@@ -61,11 +61,11 @@ service.py, the engine
 
 ## Vision and roadmap
 
-- **Win probability:** `advise` and the chat already show my odds of winning this week's matchup, from 10,000 simulated weeks of both teams (Monte Carlo, fixed seed, the same draws for every lock compared), and how each recommended lock changes them. `advise` also shows where an **odds call** (the lock or pass that gives the best chance to win) disagrees with the points call, with the expected points it gives up, since total points break standings ties. Picking the best of many versions also picks up luck, so each disagreement is re-checked on a second, independent 10,000 weeks and shown only if it still gains at least 1%. Next: grade the odds calls in `review` once the week is final.
+- **Win probability:** `advise` and the chat already show my odds of winning this week's matchup, from 10,000 simulated weeks of both teams (Monte Carlo, fixed seed, the same draws for every lock compared), and how each recommended lock changes them. `advise` also shows where an **odds call** (the lock or pass that gives the best chance to win) disagrees with the points call, with the expected points it gives up, since total points break standings ties. Picking the best of many versions also picks up luck, so each disagreement is re-checked on a second, independent 10,000 weeks and shown only if it still gains at least 1%. `review` grades each odds call on the player's next game and, once I confirm who won (and type the final score from the Sleeper app), on the matchup: would following the other call have won or lost the week? It also checks the saved odds against the results (do 70% weeks win about 70% of the time?).
 - **Injury news:** have Gemini read the official NBA injury report and news to sharpen each player's chance to play, with a source link for every claim.
 - **Web app:** a FastAPI site with a Lineup tab and a Chat tab, plus a demo mode with a frozen sample week so anyone can click through without a Sleeper account.
 
-Done so far: league and scoring from Sleeper, the lock-in engine, whole-lineup advice, the advice log and grading, box-score slot scores, live tip-off detection, the tuned player averages, the AI chat, and the win probability.
+Done so far: league and scoring from Sleeper, the lock-in engine, whole-lineup advice, the advice log and grading, box-score slot scores, live tip-off detection, the tuned player averages, the AI chat, the win probability, and grading the odds calls.
 
 ## Setup and commands
 
