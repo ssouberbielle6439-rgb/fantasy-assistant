@@ -230,6 +230,20 @@ def team_statuses(season: str, day: date, max_age: float = 60) -> dict[str, str]
     return statuses_by_team(statuses, _load(teams_cache), day)
 
 
+def season_teams(season: str) -> dict[str, list[str]]:
+    """{game_id: [date, home team, away team]} for the season ("2026-27"),
+    in Sleeper's team spelling: the fallback schedule when NBA.com's fails.
+
+    The saved copy is used as it is (advise refreshes it hourly through
+    team_statuses, and which teams play on which day hardly changes). With
+    no saved copy it's downloaded; raises SleeperStatsUnavailable if that fails.
+    """
+    teams_cache = DATA_DIR / f"sleeper_teams_{season}.json"
+    if not teams_cache.exists():
+        game_statuses(season, is_current=True, max_age=0)
+    return _load(teams_cache)
+
+
 def game_logs(sleeper_id: str, season: str, is_current: bool,
               max_age: float = CURRENT_SEASON_MAX_AGE) -> list[dict]:
     """One player's finished games for a season ("2026-27"), most recent first."""

@@ -1,7 +1,14 @@
 """The NBA season schedule: which teams play on which days.
 
-Downloaded from NBA.com once a day and cached in data/, so it picks up
-postponed games and works again next season with no manual updates.
+Downloaded from NBA.com once a week and cached in data/, so it works again
+next season with no manual updates.
+
+Once the season starts the schedule barely changes (the NBA Cup knockout
+games get their teams in early December), and a postponed game already shows
+up in Sleeper's statuses (schedule.still_to_come), so a weekly refresh is
+plenty. If NBA.com can't be reached (it times out over a VPN), the saved copy
+is used whatever its age, and with no saved copy, Sleeper's schedule. Each
+fallback prints a one-line note.
 """
 
 from __future__ import annotations
@@ -13,7 +20,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-MAX_AGE = 24 * 60 * 60
+MAX_AGE = 7 * 24 * 60 * 60  # a week; it was a day until 12/15 (see the docstring)
 
 # Without a status from Sleeper's schedule, a game today counts as started
 # from 7pm (most tip-offs are 7pm or later; some are as late as 10:30pm).
@@ -61,21 +68,77 @@ def parse_games(rows: list[dict]) -> list[Game]:
     return sorted(games.values(), key=lambda g: (g.day, g.game_id))
 
 
-def season_games(season: str) -> list[Game]:
+class ScheduleUnavailable(Exception):
+    """Neither NBA.com nor Sleeper had the schedule, and nothing was saved."""
+
+
+def _print_note(text: str) -> None:
+    print(f"  ({text})")
+
+
+def _download_nba_com(season: str) -> list[dict]:
+    """The season's schedule rows from NBA.com, trimmed to what we use.
+    Raises whatever nba_api raises (timeouts, refused connections, odd replies)."""
+    from nba_api.stats.endpoints import scheduleleaguev2
+
+    rows = scheduleleaguev2.ScheduleLeagueV2(season=season, timeout=60) \
+        .get_normalized_dict()["SeasonGames"]
+    if not rows:
+        raise ValueError("NBA.com sent an empty schedule")
+    return [{k: r.get(k) for k in ("gameId", "gameDateEst", "gameDate",
+                                   "homeTeam_teamTricode", "awayTeam_teamTricode")}
+            for r in rows]
+
+
+def sleeper_games(season: str) -> list[Game]:
+    """The season's games from Sleeper's schedule (regular season only), in
+    NBA.com's team spelling. Raises sleeper_stats.SleeperStatsUnavailable if
+    it isn't saved and can't be downloaded.
+
+    Sleeper's game ids differ from NBA.com's, which is fine: the week grid
+    only uses each game's day and teams.
+    """
+    from . import sleeper_stats
+
+    teams = sleeper_stats.season_teams(season)
+    games = [Game(game_id, date.fromisoformat(day), nba_team(home), nba_team(away))
+             for game_id, (day, home, away) in teams.items()]
+    return sorted(games, key=lambda g: (g.day, g.game_id))
+
+
+def season_games(season: str, note=_print_note) -> list[Game]:
+    """Every game of the season ("2026-27"), from NBA.com, cached a week.
+
+    If NBA.com fails (it times out over a VPN and resets connections), this
+    never stops the app: it uses the saved copy, however old, or else
+    Sleeper's schedule, and calls `note` with one line saying so (printed by
+    default). Only if both fail with nothing saved does it raise
+    ScheduleUnavailable.
+    """
     DATA_DIR.mkdir(exist_ok=True)
     cache = DATA_DIR / f"schedule_{season}.json"
     if cache.exists() and time.time() - cache.stat().st_mtime < MAX_AGE:
-        rows = json.loads(cache.read_text(encoding="utf-8"))
-    else:
-        from nba_api.stats.endpoints import scheduleleaguev2
+        return parse_games(json.loads(cache.read_text(encoding="utf-8")))
 
-        rows = scheduleleaguev2.ScheduleLeagueV2(season=season, timeout=60) \
-            .get_normalized_dict()["SeasonGames"]
-        slim = [{k: r.get(k) for k in ("gameId", "gameDateEst", "gameDate",
-                                       "homeTeam_teamTricode", "awayTeam_teamTricode")}
-                for r in rows]
-        cache.write_text(json.dumps(slim), encoding="utf-8")
-        rows = slim
+    try:
+        rows = _download_nba_com(season)
+    except Exception as err:  # NBA.com errors come in many shapes (as in nba_stats.py)
+        problem = f"NBA.com's schedule didn't download ({type(err).__name__})"
+        if cache.exists():
+            saved = datetime.fromtimestamp(cache.stat().st_mtime)
+            note(f"{problem}; using the copy saved {saved:%m/%d}")
+            return parse_games(json.loads(cache.read_text(encoding="utf-8")))
+        from .sleeper_stats import SleeperStatsUnavailable
+
+        try:
+            games = sleeper_games(season)
+        except SleeperStatsUnavailable as sleeper_err:
+            raise ScheduleUnavailable(f"{problem}, Sleeper's didn't either ({sleeper_err}), "
+                                      f"and no copy is saved. Try again later.") from err
+        note(f"{problem}; using Sleeper's schedule")
+        return games
+
+    cache.write_text(json.dumps(rows), encoding="utf-8")
     return parse_games(rows)
 
 
