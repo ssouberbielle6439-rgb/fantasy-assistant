@@ -351,9 +351,6 @@ def cmd_chat() -> int:
         sys.exit(str(err))
     team = _load_team()   # once for the whole chat
     session = chat.ChatSession(team, settings)
-    # Gemini's answers can hold characters an old Windows console can't show.
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(errors="replace")
     print(f"Ask about your lineup in plain English (Gemini model: {settings.model}).\n"
           f"Answers come from the app's own numbers, and nothing is saved to the advice log.\n"
           f"Press Enter on an empty line, or type quit, to stop.")
@@ -522,7 +519,20 @@ def cmd_merge(args: list[str]) -> int:
     return 0
 
 
+def _never_crash_on_names() -> None:
+    """Print a character the output can't show as "?" instead of crashing.
+
+    In a terminal Python writes UTF-8, but when the output goes to a pipe or a
+    file Windows uses its old code page (cp1252), which has no "ć": `review`
+    crashed on "J. Nurkić" that way (12/15). Gemini's answers can hold such
+    characters too.
+    """
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+
+
 def main() -> int:
+    _never_crash_on_names()
     load_dotenv()
     state.use(state.state_dir(os.getenv("STATE_DIR")))  # where locks and the advice log live
     commands = {"roster": cmd_roster, "profiles": cmd_profiles, "week": cmd_week,
