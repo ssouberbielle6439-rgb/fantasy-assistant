@@ -407,5 +407,36 @@ def test_review_grades_fridays_calls_on_each_players_next_game(week):
     assert result.lineup_warnings == [] and result.log_warnings == []
 
 
+def test_review_lists_players_it_cant_check_by_name_every_time(week, monkeypatch):
+    # The lines used to follow a set's order, which changes between runs. Eight
+    # players, so a random order would pass only 1 time in 40,320. The ids run
+    # opposite to the names, and the last two share a name (id breaks the tie).
+    names = ["Hugo", "Gus", "Finn", "Eli", "Drew", "Cole", "Abe", "Abe"]
+    made_up = {str(9001 + i): name for i, name in enumerate(names)}
+    for pid, first in made_up.items():
+        monkeypatch.setitem(PLAYERS, pid, {"first_name": first, "last_name": "Demo",
+                                           "full_name": f"{first} Demo", "team": "DEN",
+                                           "fantasy_positions": ["PG"]})
+    week.failing.update(made_up)
+    monkeypatch.setattr(service.gamelogs.nba_stats, "find_nba_id", lambda name: None)
+    team, advice = friday_advice(week)
+    service.save_advice(advice)
+    week.at(datetime(2026, 11, 2, 9, 0))
+    entries = service.saved_advice()
+    entries[0]["slots"] += [{"slot": "UTIL", "player_id": pid, "score": 10.0, "status": "PASS",
+                             "waiting_on": pid, "expected": 10.0} for pid in made_up]
+
+    checked = []   # player ids in the order review asks about them
+    points_by_day = service.points_by_day
+    monkeypatch.setattr(service, "points_by_day", lambda team, pid, warnings:
+                        checked.append(pid) or points_by_day(team, pid, warnings))
+    result = service.review(team, entries, date(2026, 11, 2))
+    cant_check = [w.split(":")[0] for w in result.log_warnings if w.startswith("can't check")]
+    assert cant_check == [f"can't check {first} Demo" for first in
+                          ("Abe", "Abe", "Cole", "Drew", "Eli", "Finn", "Gus", "Hugo")]
+    assert [pid for pid in checked if pid in made_up] == [
+        "9007", "9008", "9006", "9005", "9004", "9003", "9002", "9001"]
+
+
 def test_saved_advice_is_empty_before_any_advise_run(week):
     assert service.saved_advice() == [] and service.saved_advice(all_weeks=True) == []

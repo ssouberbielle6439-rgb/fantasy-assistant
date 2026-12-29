@@ -1359,7 +1359,10 @@ def review(team: Team, entries: list[dict], today: date, finals: bool = True) ->
     log_warnings: list[str] = []
     called = ({c.player_id for e in entries for c in advice_log.calls_in(e)}
               | {d.player_id for e in entries for d in odds_review.disagreements_in(e)})
-    points = {pid: points_by_day(team, pid, log_warnings) for pid in called}
+    # `called` is a set, whose order changes between runs: go by name (then id), so
+    # the "can't check" lines always print the same way.
+    in_order = sorted(called, key=lambda pid: (team.name(pid), pid))
+    points = {pid: points_by_day(team, pid, log_warnings) for pid in in_order}
     calls = advice_log.review(entries, outcomes_by_week, points, today)
     result = Review(entries, calls, advice_log.tally(calls), advice_log.override_record(calls),
                     advice_log.forecast_check(entries, outcomes_by_week),
