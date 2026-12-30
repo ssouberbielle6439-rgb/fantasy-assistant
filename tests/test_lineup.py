@@ -4,12 +4,13 @@ from datetime import date, datetime
 
 from fantasy_assistant.schedule import Game, games_that_count
 from fantasy_assistant.lineup import (FutureGame, LockMove, Slot, apply_moves, best_assignment, can_fill,
-                                      final_scores, lock_floor, move_instructions, plan_week, player_values,
+                                      final_scores, move_instructions, plan_week, player_values,
                                       pass_values, recommend_locks, slot_labels, today_line, today_plan,
                                       WeekPlan)
 from fantasy_assistant import locks
 from fantasy_assistant.lockin import GameForecast
 from fantasy_assistant.locks import parse_answer
+from fantasy_assistant.settings import Settings
 
 TUE, WED, FRI = date(2026, 10, 27), date(2026, 10, 28), date(2026, 10, 30)
 STAR = GameForecast(40, 10, 0.97)
@@ -165,8 +166,8 @@ def test_pass_when_a_star_has_games_left():
 def test_25_is_a_target_the_floor_is_23_then_20_on_sunday():
     # Santiago, 11/02: 25 is a target, not a minimum. Hold back only below the
     # floor (23 through Saturday, 20 on Sunday); above it, the math decides.
-    assert lock_floor(date(2026, 10, 31)) == 23   # Saturday
-    assert lock_floor(date(2026, 11, 1)) == 20    # Sunday, last day of the fantasy week
+    assert Settings().floor_on(date(2026, 10, 31)) == 23   # Saturday
+    assert Settings().floor_on(date(2026, 11, 1)) == 20    # Sunday, last day of the fantasy week
     positions = {"a": {"C"}, "b": {"C"}}
     weak_night = GameForecast(12, 4, 0.97)
     weak = player_values(games(a=[(FRI, weak_night)], b=[(FRI, weak_night)]))

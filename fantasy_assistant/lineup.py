@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from .lockin import GameForecast, value_of_waiting
+from .settings import LOCK_FLOOR
 
 # Which Sleeper positions can fill each slot type. None = anyone.
 SLOT_ELIGIBILITY: dict[str, set[str] | None] = {
@@ -131,19 +132,6 @@ OWN_SLOT_BONUS = 0.01  # on a tie, a player stays in the slot he's already in
 # plan must keep him in a starting slot. This bonus is far bigger than any
 # week value, so the matching seats those players before anyone else.
 MUST_START_BONUS = 1000.0
-
-# Santiago's lock rules for non-stars. 25 is a TARGET: locks below it are fine,
-# just labeled. The FLOOR is the real limit: below it, a lock is held back
-# (unless nobody else can fill the slot). On Sunday, the last day of the
-# fantasy week, few games are left, so the floor drops.
-LOCK_TARGET = 25.0
-LOCK_FLOOR = 23.0
-SUNDAY_FLOOR = 20.0
-
-
-def lock_floor(day: date) -> float:
-    """Lowest score worth locking on this day (Monday=0 ... Sunday=6)."""
-    return SUNDAY_FLOOR if day.weekday() == 6 else LOCK_FLOOR
 
 
 def player_values(future: dict[date, list[FutureGame]]) -> dict[str, float]:

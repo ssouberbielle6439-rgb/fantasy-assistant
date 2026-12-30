@@ -176,6 +176,18 @@ def test_an_unknown_opponent_policy_falls_back_to_smart_with_a_warning(rival, mo
     assert "OPPONENT_POLICY='lazy' isn't smart or passive, so using smart" in odds.warnings
 
 
+def test_the_simulated_weeks_use_the_users_floor(rival, monkeypatch):
+    monkeypatch.setenv("LOCK_FLOOR_POINTS", "31.5")
+    floors, simulate = [], service.winprob.simulate
+
+    def spy(weeks, theirs, games, floor, *rest):
+        floors.append(floor(FRIDAY_NOON.date()))
+        return simulate(weeks, theirs, games, floor, *rest)
+    monkeypatch.setattr(service.winprob, "simulate", spy)
+    odds_at(FRIDAY_NOON)
+    assert floors and set(floors) == {31.5}
+
+
 def test_a_held_lock_shows_its_change_if_you_take_it_anyway(rival):
     # This small roster never gets a HELD on its own, so one is added to the
     # real advice: Smith Jr.'s 14.4 in UTIL, held back by the floor.

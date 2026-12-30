@@ -188,7 +188,7 @@ PLAYING = his game is on right now and replaces the slot's score when it ends. \
 OPEN = empty slot. Gain = expected points a lock adds to the week compared with \
 passing. Expected = what the app expects that slot to end up locking this week. \
 The target is the manager's preferred lock score; the floor is the lowest score \
-worth locking today (lower on Sunday). A free roll = starting a spare who plays \
+worth locking today (often lower on Sunday, the last day). A free roll = starting a spare who plays \
 today in a slot whose planned player doesn't. Win probability = how often the \
 manager's total beat the opponent's in the app's simulated weeks, if he follows \
 the app's advice; a lock's change in win probability is in percentage points."""

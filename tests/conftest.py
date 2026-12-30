@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from fantasy_assistant import advice_log, locks, schedule, sleeper_stats
@@ -15,6 +17,16 @@ def keep_real_data_safe(tmp_path, monkeypatch):
     monkeypatch.setattr(locks, "STATE_DIR", tmp_path)
     monkeypatch.setattr(sleeper_stats, "DATA_DIR", tmp_path / "gamelogs")
     monkeypatch.setattr(schedule, "DATA_DIR", tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def default_settings(monkeypatch):
+    """Tests run on the default target, floors and chances to play, whatever
+    this computer's own settings are."""
+    for name in list(os.environ):
+        if name.startswith("PLAY_CHANCE_") or name in (
+                "LOCK_TARGET_POINTS", "LOCK_FLOOR_POINTS", "LAST_DAY_FLOOR_POINTS"):
+            monkeypatch.delenv(name)
 
 
 @pytest.fixture(autouse=True)

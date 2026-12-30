@@ -39,13 +39,13 @@ from . import (advice_log, gamelogs, locks, odds_review, schedule, sleeper, slee
                slot_scores, week_results, winprob)
 from .advice_log import Call, SlotOutcome
 from .odds_review import OddsDisagreement, WeekFinal
-from .lineup import (LOCK_TARGET, FutureGame, LockMove, Slot, TodayMove, WeekPlan, alternatives,
-                     apply_moves, can_fill, depth_label, final_scores, lock_floor, pass_values,
-                     plan_week, player_values, recommend_locks, slot_flexibility, slot_labels,
-                     today_plan)
+from .lineup import (FutureGame, LockMove, Slot, TodayMove, WeekPlan, alternatives,
+                     apply_moves, can_fill, depth_label, final_scores, pass_values, plan_week,
+                     player_values, recommend_locks, slot_flexibility, slot_labels, today_plan)
 from .lockin import GameForecast, value_of_waiting
 from .profile import PlayerProfile, build_profile
 from .scoring import fantasy_points, unknown_scoring_keys
+from .settings import LOCK_TARGET, Settings, from_env
 from .slot_scores import WeekGame, week_games
 from .status import play_chances
 
@@ -81,6 +81,7 @@ class Team:
     players: dict        # Sleeper player id -> player record (every NBA player)
     warnings: list[str] = field(default_factory=list)
     players_as_of: datetime | None = None   # when `players` (with injury statuses) was downloaded
+    settings: Settings = field(default_factory=Settings)   # your target, floors and chances (.env)
 
     @property
     def scoring(self) -> dict:
@@ -135,13 +136,14 @@ def load_team() -> Team:
     roster = sleeper.find_my_roster(sleeper.get_rosters(league_id), user["user_id"])
     if roster is None:
         raise SetupError(f"Couldn't find a roster owned by {username} in this league.")
-    warnings = []
+    settings, warnings = from_env()
     unknown = unknown_scoring_keys(league.get("scoring_settings") or {})
     if unknown:
         warnings.append(f"your league has scoring rules this app doesn't handle yet: "
                         f"{', '.join(unknown)}. Fantasy points will be off until they're added.")
     players = sleeper.get_players("nba")
-    return Team(user, league, roster, players, warnings, sleeper.players_downloaded("nba"))
+    return Team(user, league, roster, players, warnings, sleeper.players_downloaded("nba"),
+                settings)
 
 
 # ---------- Data helpers (each returns its warnings instead of printing) ----------
@@ -289,13 +291,13 @@ def record_locks(team: Team, lineup: Lineup, newly_locked: list[Slot]) -> list[s
 
 def target_label(target: float) -> str:
     """How advise marks a lock under your target: 'below your 25 target'."""
-    return f"below your {target:.0f} target"
+    return f"below your {target:g} target"
 
 
 def floor_label(floor: float) -> str:
     """How advise marks a lock held back by the floor:
     "held back by today's 23-point floor"."""
-    return f"held back by today's {floor:.0f}-point floor"
+    return f"held back by today's {floor:g}-point floor"
 
 
 @dataclass
@@ -411,13 +413,13 @@ def _advise(team: Team, lineup: Lineup, now: datetime,
                           if nba_team else ({}, False))
         if is_live:
             live.add(pid)
-        chances = play_chances(p.get("injury_status"), len(slate))
+        chances = play_chances(p.get("injury_status"), len(slate), team.settings.play_chance)
         for (day, game), chance in zip(sorted(slate.items()), chances):
             fc = GameForecast(prof.average, prof.swing, chance)
             future[day].append(FutureGame(pid, day, fc, game.opponent_of(nba_team)))
 
-    lock_target = float(os.getenv("LOCK_TARGET_POINTS") or LOCK_TARGET)
-    floor = lock_floor(now.date())
+    lock_target = team.settings.lock_target
+    floor = team.settings.floor_on(now.date())
     values = player_values(future)
     games_left: dict[str, list[FutureGame]] = {}
     for d in days:
@@ -574,8 +576,8 @@ def lock_decision(team: Team, player_id: str, score: float, now: datetime) -> Lo
         games = advice.games_left.get(player_id, []) if advice else []
         bar = advice.values.get(player_id, 0.0) if advice else 0.0
         return LockCall(player_id, name, score, verdict, slot, gain, instruction, bar, games,
-                        advice.floor if advice else lock_floor(now.date()),
-                        advice.target if advice else LOCK_TARGET, reason,
+                        advice.floor if advice else team.settings.floor_on(now.date()),
+                        advice.target if advice else team.settings.lock_target, reason,
                         lineup.warnings + (advice.warnings if advice else []), label)
 
     if seat is None:
@@ -604,7 +606,7 @@ def lock_decision(team: Team, player_id: str, score: float, now: datetime) -> Lo
         if m.player_id == player_id:
             return call("HELD", m.to_label,
                         f"The math would lock {name}'s {score:.1f} in {m.to_label} (+{m.gain:.1f}), "
-                        f"but it's under today's {advice.floor:.0f}-point floor ({bar_text}). "
+                        f"but it's under today's {advice.floor:g}-point floor ({bar_text}). "
                         f"Your call.", m.gain, None, advice, floor_label(advice.floor))
     return call("PASS", seat.label,
                 f"Pass on {name}'s {score:.1f}: the lineup expects more by keeping "
@@ -650,7 +652,7 @@ def opponent_team(team: Team, week_no: int) -> Team | None:
         raise ValueError(f"Sleeper's rosters have no roster {other['roster_id']}")
     owner = next((u for u in sleeper.get_league_users(league_id)
                   if u.get("user_id") == roster.get("owner_id")), {})
-    return Team(owner, team.league, roster, team.players, [], team.players_as_of)
+    return Team(owner, team.league, roster, team.players, [], team.players_as_of, team.settings)
 
 
 @dataclass
@@ -710,7 +712,7 @@ def playoff_week_start(league: dict) -> int:
 
 def under_floor_label(floor: float) -> str:
     """How an odds call marks a lock under today's floor: "under today's 23 floor"."""
-    return f"under today's {floor:.0f} floor"
+    return f"under today's {floor:g} floor"
 
 
 @dataclass
@@ -971,12 +973,13 @@ def win_probability(team: Team, lineup: Lineup, advice: Advice, opponent: Oppone
     versions = ([mine] + [w for _, w in skips] + [w for _, w in takes]
                 + [t.week for *_, ts in tries for t in ts])
     unique = list(dict.fromkeys(versions))
-    by_week = dict(zip(unique, winprob.simulate(unique, theirs, games, lock_floor, sims, seed)))
+    by_week = dict(zip(unique, winprob.simulate(unique, theirs, games, team.settings.floor_on,
+                                                sims, seed)))
     base = by_week[mine]
     lock_odds = [LockOdds(m, by_week[w].percent, base.percent) for m, w in skips]
     held_odds = [LockOdds(h, base.percent, by_week[w].percent) for h, w in takes]
     calls, combined, check_seed = _odds_calls(tries, by_week, mine, theirs, games, lineup,
-                                              advice, team.positions, sims, seed)
+                                              advice, team, sims, seed)
     return WinOdds(name, policy, base.percent, base.mine, base.theirs, False, lock_odds,
                    held_odds, sims, seed, warnings, calls, combined, check_seed,
                    lineup.week_no >= playoff_week_start(team.league))
@@ -984,7 +987,7 @@ def win_probability(team: Team, lineup: Lineup, advice: Advice, opponent: Oppone
 
 def _odds_calls(tries, by_week: dict[winprob.TeamWeek, winprob.Odds], mine: winprob.TeamWeek,
                 theirs: winprob.TeamWeek, games: dict[str, list[FutureGame]], lineup: Lineup,
-                advice: Advice, positions: dict[str, set[str]], sims: int, seed: int
+                advice: Advice, team: Team, sims: int, seed: int
                 ) -> tuple[list[OddsCall], CombinedOdds | None, int | None]:
     """(each score in hand's OddsCall, all shown calls together, the check seed).
 
@@ -1001,6 +1004,7 @@ def _odds_calls(tries, by_week: dict[winprob.TeamWeek, winprob.Odds], mine: winp
     4. Two or more calls left: they're also simulated together (same draws).
     """
     base = by_week[mine]
+    floor_on = team.settings.floor_on
     kind_of = {s.label: s.kind for s in lineup.slots}
 
     def flexibility(t: _Try) -> int:
@@ -1027,7 +1031,7 @@ def _odds_calls(tries, by_week: dict[winprob.TeamWeek, winprob.Odds], mine: winp
     # 2. The noise check, on another seed.
     check_seed = seed + 1
     weeks = list(dict.fromkeys([mine] + [t.week for t in best.values()]))
-    recheck = dict(zip(weeks, winprob.simulate(weeks, theirs, games, lock_floor, sims, check_seed)))
+    recheck = dict(zip(weeks, winprob.simulate(weeks, theirs, games, floor_on, sims, check_seed)))
     kept = {}
     for pid, t in best.items():
         gain = round(100 * (recheck[t.week].win - recheck[mine].win), 6)   # float noise off
@@ -1061,9 +1065,9 @@ def _odds_calls(tries, by_week: dict[winprob.TeamWeek, winprob.Odds], mine: winp
     combined = None
     if len(shown) >= 2:
         week = _app_week(lineup.slots, _combined_moves([s.move for s in advice.locks], shown),
-                         advice, positions)
+                         advice, team.positions)
         if week is not None:
-            [o] = winprob.simulate([week], theirs, games, lock_floor, sims, seed)
+            [o] = winprob.simulate([week], theirs, games, floor_on, sims, seed)
             combined = CombinedOdds(o.percent, o.mine - base.mine)
     return calls, combined, check_seed
 
@@ -1154,7 +1158,7 @@ def week_grid(team: Team, now: datetime) -> WeekGrid:
             if d >= today and pid not in ir:
                 per_day[d] += 1
         to_come = schedule.games_to_come(slate, nba_team, now, statuses) if nba_team else {}
-        chance = play_chances(p.get("injury_status"), len(to_come))
+        chance = play_chances(p.get("injury_status"), len(to_come), team.settings.play_chance)
         live = bool(nba_team and today in slate
                     and schedule.playing_now(today, now, (statuses or {}).get(nba_team)))
         rows.append(WeekRow(pid, team.name(pid), p.get("injury_status"), pid in ir,
@@ -1197,7 +1201,7 @@ def injury_report(team: Team, now: datetime) -> InjuryReport:
     """
     grid = week_grid(team, now)
     rows = [InjuryRow(r.player_id, r.name, r.injury_status, r.on_ir,
-                      play_chances(r.injury_status, 1)[0], r.next_game,
+                      play_chances(r.injury_status, 1, team.settings.play_chance)[0], r.next_game,
                       r.games.get(r.next_game) if r.next_game else None, r.playing_now)
             for r in grid.rows]
     return InjuryReport(rows, team.players_as_of, grid.warnings)

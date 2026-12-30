@@ -6,9 +6,12 @@ from datetime import date
 from statistics import mean, stdev
 
 from fantasy_assistant import winprob
-from fantasy_assistant.lineup import FutureGame, lock_floor
+from fantasy_assistant.lineup import FutureGame
 from fantasy_assistant.lockin import GameForecast, value_of_waiting
+from fantasy_assistant.settings import Settings
 from fantasy_assistant.winprob import PASSIVE, SlotPlan, TeamWeek
+
+lock_floor = Settings().floor_on   # the default floors: 23, and 20 on Sunday
 
 FRI, SAT, SUN = date(2026, 10, 30), date(2026, 10, 31), date(2026, 11, 1)
 SEED = 7
