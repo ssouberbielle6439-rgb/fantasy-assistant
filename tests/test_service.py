@@ -407,5 +407,42 @@ def test_review_grades_fridays_calls_on_each_players_next_game(week):
     assert result.lineup_warnings == [] and result.log_warnings == []
 
 
+def test_review_cant_check_lines_come_out_in_name_order(week, monkeypatch):
+    # Eight made-up players, all passed on in one saved run, whose game logs
+    # all fail (Sleeper down, NBA.com can't match the name). Two share a name,
+    # so they're told apart by player id. The ids are out of name order.
+    made_up = {"9101": "Zane Whitaker", "9102": "Alex Carter", "9103": "Mason Reyes",
+               "9104": "Bryce Okafor", "9105": "Theo Lind", "9106": "Alex Carter",
+               "9107": "Jonah Pike", "9108": "Caleb Duarte"}
+    team = service.load_team()
+    team.players = {**team.players, **{pid: {"full_name": name, "team": "DEN",
+                                             "fantasy_positions": ["PG"]}
+                                       for pid, name in made_up.items()}}
+    week.failing.update(made_up)
+    monkeypatch.setattr(service.gamelogs.nba_stats, "find_nba_id", lambda name: None)
+    entry = {"id": 1, "week_start": MONDAY.isoformat(), "week": 2, "names": made_up,
+             "locks": [], "held": [], "games_left": {},
+             "slots": [{"slot": f"BN{i}", "player_id": pid, "status": "PASS", "score": 10.0}
+                       for i, pid in enumerate(made_up)]}
+    # Record the order the box scores are fetched in, to see the id tie-break
+    # (both Carters' lines read the same).
+    fetched = []
+    real_points_by_day = service.points_by_day
+    def points_by_day(team, pid, warnings):
+        fetched.append(pid)
+        return real_points_by_day(team, pid, warnings)
+    monkeypatch.setattr(service, "points_by_day", points_by_day)
+
+    week.at(datetime(2026, 11, 2, 9, 0))   # Monday morning: week 2 is over
+    result = service.review(team, [entry], date(2026, 11, 2))
+
+    cant_check = [w for w in result.log_warnings if w.startswith("can't check")]
+    why = ": couldn't match the name to NBA.com (add it to NAME_OVERRIDES in nba_stats.py)"
+    assert cant_check == [f"can't check {name}{why}" for name in [
+        "Alex Carter", "Alex Carter", "Bryce Okafor", "Caleb Duarte",
+        "Jonah Pike", "Mason Reyes", "Theo Lind", "Zane Whitaker"]]
+    assert fetched == ["9102", "9106", "9104", "9108", "9107", "9103", "9105", "9101"]
+
+
 def test_saved_advice_is_empty_before_any_advise_run(week):
     assert service.saved_advice() == [] and service.saved_advice(all_weeks=True) == []
