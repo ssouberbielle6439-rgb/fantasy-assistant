@@ -93,8 +93,11 @@ class FrozenWeek:
         `schedule_note` is set (NBA.com down, saved copy used)."""
         if self.schedule_note:
             note(self.schedule_note)
-        return [schedule.Game(r["game_id"], date.fromisoformat(r["date"]), r["home"]["team"],
-                              r["away"]["team"]) for r in self.rows]
+        games = [schedule.Game(r["game_id"], date.fromisoformat(r["date"]), r["home"]["team"],
+                               r["away"]["team"]) for r in self.rows]
+        # The saved rows are only our players' games, which end on Saturday. This
+        # real Sunday game keeps Sunday the week's last day, as it was.
+        return games + [schedule.Game("sunday", date(2026, 11, 1), "LAL", "TOR")]
 
     def _get_json(self, path: str):
         if path.startswith("/schedule/"):

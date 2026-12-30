@@ -34,6 +34,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from typing import Callable
 
 from . import (advice_log, gamelogs, locks, odds_review, schedule, sleeper, sleeper_stats,
                slot_scores, week_results, winprob)
@@ -355,6 +356,7 @@ class Advice:
     games_left: dict[str, list[FutureGame]] = field(default_factory=dict)  # player -> games
     log_entry: dict = field(default_factory=dict)  # what save_advice writes to the log
     playing_now: set[str] = field(default_factory=set)  # starters whose game is on right now
+    last_day: date | None = None       # the week's last day with NBA games (when the floor drops)
 
     @property
     def total_gain(self) -> float:
@@ -419,7 +421,8 @@ def _advise(team: Team, lineup: Lineup, now: datetime,
             future[day].append(FutureGame(pid, day, fc, game.opponent_of(nba_team)))
 
     lock_target = team.settings.lock_target
-    floor = team.settings.floor_on(now.date())
+    last_day = schedule.last_game_day(season, lineup.days)
+    floor = team.settings.floor_on(now.date(), last_day)
     values = player_values(future)
     games_left: dict[str, list[FutureGame]] = {}
     for d in days:
@@ -430,7 +433,8 @@ def _advise(team: Team, lineup: Lineup, now: datetime,
     done = final_scores(slots, values, team.short)
     if done:
         return Advice(warnings, final_scores=done, floor=floor, target=lock_target,
-                      values=values, games_left=games_left, playing_now=live)
+                      values=values, games_left=games_left, playing_now=live,
+                      last_day=last_day)
 
     # 1. Which scores in hand to lock, and in which slot.
     moves, held = recommend_locks(slots, values, positions, floor, live)
@@ -494,7 +498,7 @@ def _advise(team: Team, lineup: Lineup, now: datetime,
         "names": {pid: team.short(pid) for pid in team.player_ids},
     }
     return Advice(warnings, None, lock_steps, held, floor, lock_target, rows, weakest, today,
-                  plan, values, games_left, log_entry, live)
+                  plan, values, games_left, log_entry, live, last_day)
 
 
 def save_advice(advice: Advice, odds: WinOdds | None = None) -> int:
@@ -572,11 +576,16 @@ def lock_decision(team: Team, player_id: str, score: float, now: datetime) -> Lo
     name = team.short(player_id)
     seat = next((s for s in lineup.slots if s.player_id == player_id), None)
 
+    def floor_today() -> float:   # for the answers that don't need the advice worked out
+        season = schedule.season_games(CURRENT_SEASON, note=lineup.warnings.append)
+        return team.settings.floor_on(now.date(), schedule.last_game_day(season, lineup.days))
+
     def call(verdict, slot, reason, gain=None, instruction=None, advice=None, label=None):
+        floor = advice.floor if advice else floor_today()
         games = advice.games_left.get(player_id, []) if advice else []
         bar = advice.values.get(player_id, 0.0) if advice else 0.0
         return LockCall(player_id, name, score, verdict, slot, gain, instruction, bar, games,
-                        advice.floor if advice else team.settings.floor_on(now.date()),
+                        floor,
                         advice.target if advice else team.settings.lock_target, reason,
                         lineup.warnings + (advice.warnings if advice else []), label)
 
@@ -901,6 +910,11 @@ def _combined_moves(recommended: list[LockMove], calls: list[OddsCall]) -> list[
     return moves
 
 
+def _floor_by_day(team: Team, advice: Advice) -> Callable[[date], float]:
+    """Your floor on any day of this week, for the simulated weeks."""
+    return lambda day: team.settings.floor_on(day, advice.last_day)
+
+
 def win_probability(team: Team, lineup: Lineup, advice: Advice, opponent: Opponent,
                     now: datetime, policy: str | None = None,
                     sims: int | None = None, seed: int | None = None,
@@ -973,8 +987,8 @@ def win_probability(team: Team, lineup: Lineup, advice: Advice, opponent: Oppone
     versions = ([mine] + [w for _, w in skips] + [w for _, w in takes]
                 + [t.week for *_, ts in tries for t in ts])
     unique = list(dict.fromkeys(versions))
-    by_week = dict(zip(unique, winprob.simulate(unique, theirs, games, team.settings.floor_on,
-                                                sims, seed)))
+    floor_on = _floor_by_day(team, advice)
+    by_week = dict(zip(unique, winprob.simulate(unique, theirs, games, floor_on, sims, seed)))
     base = by_week[mine]
     lock_odds = [LockOdds(m, by_week[w].percent, base.percent) for m, w in skips]
     held_odds = [LockOdds(h, base.percent, by_week[w].percent) for h, w in takes]
@@ -1004,7 +1018,7 @@ def _odds_calls(tries, by_week: dict[winprob.TeamWeek, winprob.Odds], mine: winp
     4. Two or more calls left: they're also simulated together (same draws).
     """
     base = by_week[mine]
-    floor_on = team.settings.floor_on
+    floor_on = _floor_by_day(team, advice)
     kind_of = {s.label: s.kind for s in lineup.slots}
 
     def flexibility(t: _Try) -> int:

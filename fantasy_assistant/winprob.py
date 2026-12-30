@@ -230,7 +230,7 @@ def simulated_weeks(teams: list[TeamWeek], games: dict[str, list[FutureGame]],
 
     All the teams share the week's draws, so comparing two versions of your
     lineup (with and without a lock) shows the lock's effect, not luck.
-    `floor` (e.g. Settings.floor_on) holds back locks under it, day by day;
+    `floor` (Settings.floor_on) holds back locks under it, day by day;
     None turns it off.
     """
     labels = [[s.label for s in team.slots] for team in teams]

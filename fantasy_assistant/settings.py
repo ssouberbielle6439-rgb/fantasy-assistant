@@ -12,7 +12,7 @@ and a warning says so.
 
     LOCK_TARGET_POINTS=25        locks below this are labeled, not blocked
     LOCK_FLOOR_POINTS=23         locks below this are held back
-    LAST_DAY_FLOOR_POINTS=20     the floor on the last day of the week
+    LAST_DAY_FLOOR_POINTS=20     the floor on the week's last day with games
     PLAY_CHANCE_GTD=65/85        % chance to play: next game / later this week
 """
 
@@ -26,7 +26,8 @@ from typing import Mapping
 
 # 25 is a TARGET: locks below it are fine, just labeled. The FLOOR is the real
 # limit: below it, a lock is held back (unless nobody else can fill the slot).
-# On the last day of the fantasy week few games are left, so the floor drops.
+# On the week's last day with NBA games few chances are left, so the floor drops.
+# That's Sunday, except in All-Star week (Thursday 2/18 in 2027).
 LOCK_TARGET = 25.0
 LOCK_FLOOR = 23.0
 LAST_DAY_FLOOR = 20.0
@@ -61,9 +62,11 @@ class Settings:
     play_chance: dict[str | None, tuple[float, float]] = field(
         default_factory=lambda: dict(PLAY_CHANCE))
 
-    def floor_on(self, day: date) -> float:
-        """Lowest score worth locking on this day (Monday=0 ... Sunday=6)."""
-        return self.last_day_floor if day.weekday() == 6 else self.lock_floor
+    def floor_on(self, day: date, last_day: date | None = None) -> float:
+        """Lowest score worth locking on this day. `last_day` is the week's
+        last day with NBA games (schedule.last_game_day); without it, Sunday."""
+        is_last = day >= last_day if last_day else day.weekday() == 6
+        return self.last_day_floor if is_last else self.lock_floor
 
 
 def _points(text: str) -> float | None:

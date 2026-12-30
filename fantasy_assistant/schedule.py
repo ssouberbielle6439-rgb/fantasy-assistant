@@ -148,6 +148,12 @@ def fantasy_week(today: date) -> list[date]:
     return [monday + timedelta(days=i) for i in range(7)]
 
 
+def last_game_day(games: list[Game], days: list[date]) -> date | None:
+    """The last of `days` (a fantasy week) with any NBA game, or None if there
+    are none. Usually Sunday; in All-Star week 2027 it's Thursday 2/18."""
+    return max((g.day for g in games if g.day in days), default=None)
+
+
 def team_games(games: list[Game], team: str, days: list[date]) -> dict[date, Game]:
     """A team's games on the given days, keyed by day."""
     wanted = set(days)
