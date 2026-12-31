@@ -339,6 +339,37 @@ def test_swap_instructions_follow_sleeper_rule():
     assert "can't play PG" in steps[0] and "clears his 15.0" in steps[0]
 
 
+def test_harden_swap_when_both_players_get_locked_neither_is_lost():
+    """Found 12/31 while testing the demo. Coward (UTIL1) is locked in G, which
+    swaps Harden into UTIL1, and Harden is then locked there. The second lock
+    still looked for Harden in G, so the steps said "Swap Harden (G) with
+    Harden (UTIL1)" and the lineup showed Harden twice and lost Coward."""
+    slots = [Slot("G", "G", "harden", 23.1), Slot("UTIL1", "UTIL", "coward", 30.9)]
+    moves = [LockMove("coward", "UTIL1", "G", 30.9, 8.3),
+             LockMove("harden", "G", "UTIL1", 23.1, 3.1)]
+    positions = {"harden": {"PG"}, "coward": {"SG", "SF"}}
+    after, steps = apply_moves(slots, moves, positions, str.title)
+    assert [(s.label, s.player_id, s.score, s.locked) for s in after] == [
+        ("G", "coward", 30.9, True), ("UTIL1", "harden", 23.1, True)]
+    assert steps == ["Swap Coward (UTIL1) with Harden (G), then lock Coward in G (30.9).",
+                     "Lock Harden in UTIL1 (23.1)."]
+
+
+def test_a_later_lock_starts_from_the_slot_an_earlier_swap_moved_him_to():
+    """The longer version from the same demo weeks: George's lock swaps Flagg
+    from SF to F, so Flagg's own lock starts from F, not from SF (where it
+    used to wipe out George, who was already locked there)."""
+    slots = [Slot("PG", "PG", "shai", 0.0), Slot("SF", "SF", "flagg", 38.8),
+             Slot("F", "F", "george", 28.2)]
+    moves = [LockMove("george", "F", "SF", 28.2, 4.3), LockMove("flagg", "SF", "PG", 38.8, 2.5)]
+    positions = {"shai": {"PG"}, "flagg": {"PG", "SG", "SF"}, "george": {"SG", "SF"}}
+    after, steps = apply_moves(slots, moves, positions, str.title)
+    assert [(s.label, s.player_id, s.locked) for s in after] == [
+        ("PG", "flagg", True), ("SF", "george", True), ("F", None, False)]
+    assert steps[1].startswith("Shai can't play F, so bench him")
+    assert steps[1].endswith("Then move Flagg from F to PG and lock (38.8).")
+
+
 # ---------- Today's plan: where each player comes from ----------
 
 def todays_lineup():

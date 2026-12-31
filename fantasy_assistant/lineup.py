@@ -339,6 +339,10 @@ def apply_moves(slots: list[Slot], moves: list[LockMove], positions: dict[str, s
     Returns the lineup afterwards and step-by-step Sleeper instructions.
     Sleeper rule: a straight swap only works if the other player is eligible
     for the slot being vacated; benching a player clears his last game.
+
+    Each move starts from the slot its player sits in by then, not from
+    `from_label` (where he started the day): an earlier lock may have swapped
+    him into another slot.
     """
     after = [Slot(s.label, s.kind, s.player_id, s.score, s.locked) for s in slots]
     by_label = {s.label: s for s in after}
@@ -346,23 +350,25 @@ def apply_moves(slots: list[Slot], moves: list[LockMove], positions: dict[str, s
     steps = []
     for m in moves:
         p = name(m.player_id)
-        src, dst = by_label[m.from_label], by_label[m.to_label]
+        src = next((s for s in after if s.player_id == m.player_id and not s.locked),
+                   by_label[m.from_label])
+        dst = by_label[m.to_label]
         if src is dst:
             steps.append(f"Lock {p} in {m.to_label} ({m.score:.1f}).")
         elif dst.player_id is None:
-            steps.append(f"Move {p} from {m.from_label} to the empty {m.to_label}, "
+            steps.append(f"Move {p} from {src.label} to the empty {m.to_label}, "
                          f"then lock ({m.score:.1f}).")
             src.player_id, src.score = None, 0.0
         elif can_fill(src.kind, positions.get(dst.player_id, set())):
-            steps.append(f"Swap {p} ({m.from_label}) with {name(dst.player_id)} ({m.to_label}), "
+            steps.append(f"Swap {p} ({src.label}) with {name(dst.player_id)} ({m.to_label}), "
                          f"then lock {p} in {m.to_label} ({m.score:.1f}).")
             src.player_id, src.score = dst.player_id, dst.score
         else:
             q = dst.player_id
             warn = (f" This clears his {dst.score:.1f} from his last game."
                     if dst.score > 0 and q not in being_locked else "")
-            steps.append(f"{name(q)} can't play {m.from_label}, so bench him (or move him to another "
-                         f"slot he's eligible for) first.{warn} Then move {p} from {m.from_label} "
+            steps.append(f"{name(q)} can't play {src.label}, so bench him (or move him to another "
+                         f"slot he's eligible for) first.{warn} Then move {p} from {src.label} "
                          f"to {m.to_label} and lock ({m.score:.1f}).")
             src.player_id, src.score = None, 0.0
         dst.player_id, dst.score, dst.locked = m.player_id, m.score, True
