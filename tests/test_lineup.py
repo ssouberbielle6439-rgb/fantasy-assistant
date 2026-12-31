@@ -4,7 +4,7 @@ from datetime import date, datetime
 
 from fantasy_assistant.schedule import Game, games_that_count
 from fantasy_assistant.lineup import (FutureGame, LockMove, Slot, apply_moves, best_assignment, can_fill,
-                                      final_scores, move_instructions, plan_week, player_values,
+                                      final_scores, lock_order, move_instructions, plan_week, player_values,
                                       pass_values, recommend_locks, slot_labels, today_line, today_plan,
                                       WeekPlan)
 from fantasy_assistant import locks
@@ -368,6 +368,37 @@ def test_a_later_lock_starts_from_the_slot_an_earlier_swap_moved_him_to():
         ("PG", "flagg", True), ("SF", "george", True), ("F", None, False)]
     assert steps[1].startswith("Shai can't play F, so bench him")
     assert steps[1].endswith("Then move Flagg from F to PG and lock (38.8).")
+
+
+def lamelo_and_nurkic():
+    """A demo week (12/31) with four locks. In the order given, LaMelo's lock
+    in UTIL2 benches Nurkic (a center can't take G), whose 20.7 is supposed to
+    be locked in the last step."""
+    slots = [Slot("PG", "PG", "lamelo", 27.2), Slot("G", "G", "shai", 34.8),
+             Slot("UTIL1", "UTIL", "dosunmu", 11.6), Slot("UTIL2", "UTIL", "nurkic", 20.7)]
+    moves = [LockMove("shai", "G", "PG", 34.8, 6.7), LockMove("lamelo", "PG", "UTIL2", 27.2, 0.0),
+             LockMove("dosunmu", "UTIL1", "G", 11.6, 0.0),
+             LockMove("nurkic", "UTIL2", "UTIL1", 20.7, 0.2)]
+    guard = {"PG", "SG"}
+    return slots, moves, {"lamelo": guard, "shai": guard, "dosunmu": guard, "nurkic": {"C"}}
+
+
+def test_lamelos_lock_never_benches_nurkic_who_gets_locked_in_a_later_step():
+    slots, moves, positions = lamelo_and_nurkic()
+    ordered = lock_order(slots, moves, positions)
+    assert sorted(ordered, key=moves.index) == moves      # the same locks, only reordered
+    after, steps = apply_moves(slots, ordered, positions, str.title)
+    assert [(s.label, s.player_id, s.score, s.locked) for s in after] == [
+        ("PG", "shai", 34.8, True), ("G", "dosunmu", 11.6, True),
+        ("UTIL1", "nurkic", 20.7, True), ("UTIL2", "lamelo", 27.2, True)]
+    assert not any("bench" in step for step in steps)
+
+
+def test_lock_order_stays_best_first_when_no_lock_is_in_the_way():
+    slots = [Slot("G", "G", "harden", 23.1), Slot("UTIL1", "UTIL", "coward", 30.9)]
+    moves = [LockMove("coward", "UTIL1", "G", 30.9, 8.3),
+             LockMove("harden", "G", "UTIL1", 23.1, 3.1)]
+    assert lock_order(slots, moves, {"harden": {"PG"}, "coward": {"SG", "SF"}}) == moves
 
 
 # ---------- Today's plan: where each player comes from ----------

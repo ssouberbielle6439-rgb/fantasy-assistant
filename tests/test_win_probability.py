@@ -13,6 +13,7 @@ import requests
 from fantasy_assistant import __main__ as cli
 from fantasy_assistant import advice_log, locks, service, sleeper, winprob
 from fantasy_assistant.lineup import LockMove
+from test_lineup import lamelo_and_nurkic
 from test_service import (CLINGAN, FRIDAY_NOON, MOBLEY, MONDAY, MURRAY, PLAYERS,  # noqa: F401
                           SMITH_JR, STARTERS, friday_advice, lineup_with_saved_locks,
                           save_mobley_lock, week)
@@ -303,3 +304,12 @@ def test_advise_when_the_weeks_done_prints_both_final_totals(rival, monkeypatch,
     mine = float(out.split("Total")[1].split()[0])
     assert final.startswith(f"you {mine:.1f}, Rival Five ")
     assert "Win probability" not in out
+
+
+def test_lamelo_and_nurkic_locks_have_a_lineup_to_simulate():
+    """These four locks used to give no lineup at all (None), which would have
+    crashed advise when it worked out the win probability."""
+    slots, moves, positions = lamelo_and_nurkic()
+    after = service._lineup_after(slots, moves, positions)
+    assert {s.label: s.player_id for s in after} == {
+        "PG": "shai", "G": "dosunmu", "UTIL1": "nurkic", "UTIL2": "lamelo"}

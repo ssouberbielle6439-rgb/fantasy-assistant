@@ -332,9 +332,37 @@ def final_scores(slots: list[Slot], values: dict[str, float], name=str) -> list[
     return lines
 
 
+def lock_order(slots: list[Slot], moves: list[LockMove],
+               positions: dict[str, set[str]]) -> list[LockMove]:
+    """The same locks, in an order that can be carried out in Sleeper.
+
+    Benching a player clears his score (rule 4), so no step may bench someone
+    a later step still has to lock. Each turn takes the first lock left that
+    doesn't, so the order (best lock first) only changes when it has to. If
+    every lock left would bench another, the first one is taken anyway.
+    """
+    lineup, left, ordered = slots, list(moves), []
+    while left:
+        seat = {s.player_id: s for s in lineup if s.player_id and not s.locked}
+        occupant = {s.label: s.player_id for s in lineup}
+        still_to_lock = {m.player_id for m in left}
+
+        def benches_a_lock(m: LockMove) -> bool:
+            src, other = seat.get(m.player_id), occupant[m.to_label]
+            return (src is not None and other != m.player_id and other in still_to_lock
+                    and not can_fill(src.kind, positions.get(other, set())))
+
+        pick = next((m for m in left if not benches_a_lock(m)), left[0])
+        left.remove(pick)
+        ordered.append(pick)
+        lineup, _ = apply_moves(lineup, [pick], positions)
+    return ordered
+
+
 def apply_moves(slots: list[Slot], moves: list[LockMove], positions: dict[str, set[str]],
                 name=str) -> tuple[list[Slot], list[str]]:
-    """Carry out the recommended locks on a copy of the lineup.
+    """Carry out the recommended locks, in this order (see lock_order), on a
+    copy of the lineup.
 
     Returns the lineup afterwards and step-by-step Sleeper instructions.
     Sleeper rule: a straight swap only works if the other player is eligible

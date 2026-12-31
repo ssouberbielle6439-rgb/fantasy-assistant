@@ -41,8 +41,8 @@ from . import (advice_log, gamelogs, locks, odds_review, schedule, sleeper, slee
 from .advice_log import Call, SlotOutcome
 from .odds_review import OddsDisagreement, WeekFinal
 from .lineup import (FutureGame, LockMove, Slot, TodayMove, WeekPlan, alternatives,
-                     apply_moves, can_fill, depth_label, final_scores, pass_values, plan_week,
-                     player_values, recommend_locks, slot_flexibility, slot_labels, today_plan)
+                     apply_moves, can_fill, depth_label, final_scores, lock_order, pass_values,
+                     plan_week, player_values, recommend_locks, slot_flexibility, slot_labels, today_plan)
 from .lockin import GameForecast, value_of_waiting
 from .profile import PlayerProfile, build_profile
 from .scoring import fantasy_points, unknown_scoring_keys
@@ -438,6 +438,7 @@ def _advise(team: Team, lineup: Lineup, now: datetime,
 
     # 1. Which scores in hand to lock, and in which slot.
     moves, held = recommend_locks(slots, values, positions, floor, live)
+    moves = lock_order(slots, moves, positions)
     after, steps = apply_moves(slots, moves, positions, team.short)
     plays_today = {g.player_id for g in future.get(now.date(), [])} - live  # not started yet
     lock_steps = [LockStep(m, step, m.score < lock_target, m.player_id in plays_today)
@@ -794,7 +795,7 @@ def _lineup_after(slots: list[Slot], moves: list[LockMove],
     lock skipped he may still be where he started). None if a lock can't be
     done (its slot is taken by an earlier lock)."""
     after = [Slot(s.label, s.kind, s.player_id, s.score, s.locked) for s in slots]
-    for m in moves:
+    for m in lock_order(slots, moves, positions):
         src = next((s for s in after if s.player_id == m.player_id and not s.locked), None)
         dst = next((s for s in after if s.label == m.to_label), None)
         if src is None or dst is None or dst.locked:
