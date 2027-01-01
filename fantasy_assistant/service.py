@@ -807,25 +807,13 @@ def _lineup_after(slots: list[Slot], moves: list[LockMove],
 
 def _app_week(slots: list[Slot], moves: list[LockMove], advice: Advice,
               positions: dict[str, set[str]]) -> winprob.TeamWeek | None:
-    """The week if these locks are made now and the rest follows the app:
-    each open slot waits on the player the week plan gives it (as advise's
-    'Waiting on' column), who locks by his lock bars and the floor."""
+    """The week if these locks are made now and the rest follows the app
+    (winprob.planned_week). None if the locks can't be carried out."""
     after = _lineup_after(slots, moves, positions)
     if after is None:
         return None
-    locked_now = {m.player_id for m in moves}
-    remaining = {p: v for p, v in advice.values.items() if p not in locked_now}
-    plan = plan_week(after, pass_values(after, remaining), positions, advice.playing_now)
-    week = []
-    for s in after:
-        if s.locked:
-            week.append(winprob.SlotPlan(s.label, s.player_id, s.score, locked=True))
-            continue
-        pid = plan.assignment.get(s.label)
-        # A planned player with no games left keeps the score he has (his pass value).
-        kept = 0.0 if pid is None or pid in advice.games_left else plan.slot_value(s.label)
-        week.append(winprob.SlotPlan(s.label, pid, kept))
-    return winprob.TeamWeek(tuple(week))
+    return winprob.planned_week(after, advice.values, advice.games_left, positions,
+                                advice.playing_now)
 
 
 def _passive_week(slots: list[Slot]) -> winprob.TeamWeek:

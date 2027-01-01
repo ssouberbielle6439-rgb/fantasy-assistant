@@ -1,0 +1,1179 @@
+{
+ "made_on": "2026-12-31",
+ "days": [
+  "2026-12-14",
+  "2026-12-15",
+  "2026-12-16",
+  "2026-12-17",
+  "2026-12-18",
+  "2026-12-19",
+  "2026-12-20"
+ ],
+ "games": {
+  "ATL": {
+   "2026-12-14": "@PHX",
+   "2026-12-17": "@DEN",
+   "2026-12-19": "vs ORL",
+   "2026-12-20": "vs OKC"
+  },
+  "BKN": {
+   "2026-12-14": "@DET",
+   "2026-12-16": "vs DAL",
+   "2026-12-18": "vs ORL",
+   "2026-12-20": "vs WAS"
+  },
+  "BOS": {
+   "2026-12-14": "vs WAS",
+   "2026-12-16": "vs WAS",
+   "2026-12-18": "vs UTA",
+   "2026-12-20": "vs DET"
+  },
+  "CHA": {
+   "2026-12-14": "vs TOR",
+   "2026-12-16": "vs LAC",
+   "2026-12-18": "vs OKC",
+   "2026-12-19": "vs POR"
+  },
+  "CHI": {
+   "2026-12-14": "vs MIA",
+   "2026-12-16": "vs UTA",
+   "2026-12-18": "@SAS",
+   "2026-12-19": "@DAL"
+  },
+  "CLE": {
+   "2026-12-15": "vs SAS",
+   "2026-12-16": "@ORL",
+   "2026-12-18": "@DET",
+   "2026-12-20": "vs UTA"
+  },
+  "DAL": {
+   "2026-12-14": "vs MIL",
+   "2026-12-16": "@BKN",
+   "2026-12-17": "@PHI",
+   "2026-12-19": "vs CHI"
+  },
+  "DEN": {
+   "2026-12-15": "@POR",
+   "2026-12-17": "vs ATL",
+   "2026-12-19": "vs LAL"
+  },
+  "DET": {
+   "2026-12-14": "vs BKN",
+   "2026-12-16": "vs PHX",
+   "2026-12-18": "vs CLE",
+   "2026-12-20": "@BOS"
+  },
+  "GSW": {
+   "2026-12-14": "@MEM",
+   "2026-12-16": "@IND",
+   "2026-12-18": "@TOR",
+   "2026-12-20": "@MIL"
+  },
+  "HOU": {
+   "2026-12-14": "vs NYK",
+   "2026-12-16": "vs MIL",
+   "2026-12-18": "@MEM",
+   "2026-12-20": "@TOR"
+  },
+  "IND": {
+   "2026-12-16": "vs GSW",
+   "2026-12-17": "vs POR",
+   "2026-12-20": "@LAC"
+  },
+  "LAL": {
+   "2026-12-14": "vs NOP",
+   "2026-12-16": "@MIN",
+   "2026-12-18": "@MIN",
+   "2026-12-19": "@DEN"
+  },
+  "MEM": {
+   "2026-12-14": "vs GSW",
+   "2026-12-16": "vs MIA",
+   "2026-12-18": "vs HOU",
+   "2026-12-20": "vs PHX"
+  },
+  "MIA": {
+   "2026-12-14": "@CHI",
+   "2026-12-16": "@MEM",
+   "2026-12-18": "vs LAC",
+   "2026-12-20": "vs SAC"
+  },
+  "MIL": {
+   "2026-12-14": "@DAL",
+   "2026-12-16": "@HOU",
+   "2026-12-18": "vs PHX",
+   "2026-12-20": "vs GSW"
+  },
+  "MIN": {
+   "2026-12-14": "@UTA",
+   "2026-12-16": "vs LAL",
+   "2026-12-18": "vs LAL"
+  },
+  "NOP": {
+   "2026-12-14": "@LAL",
+   "2026-12-16": "vs NYK",
+   "2026-12-18": "vs SAC",
+   "2026-12-20": "vs SAS"
+  },
+  "NYK": {
+   "2026-12-14": "@HOU",
+   "2026-12-16": "@NOP",
+   "2026-12-18": "@WAS"
+  },
+  "OKC": {
+   "2026-12-16": "vs SAC",
+   "2026-12-18": "@CHA",
+   "2026-12-20": "@ATL"
+  },
+  "ORL": {
+   "2026-12-14": "vs PHI",
+   "2026-12-16": "vs CLE",
+   "2026-12-18": "@BKN",
+   "2026-12-19": "@ATL"
+  },
+  "PHI": {
+   "2026-12-14": "@ORL",
+   "2026-12-17": "vs DAL"
+  },
+  "PHX": {
+   "2026-12-14": "vs ATL",
+   "2026-12-16": "@DET",
+   "2026-12-18": "@MIL",
+   "2026-12-20": "@MEM"
+  },
+  "POR": {
+   "2026-12-15": "vs DEN",
+   "2026-12-17": "@IND",
+   "2026-12-19": "@CHA"
+  },
+  "SAC": {
+   "2026-12-16": "@OKC",
+   "2026-12-18": "@NOP",
+   "2026-12-20": "@MIA"
+  },
+  "SAS": {
+   "2026-12-15": "@CLE",
+   "2026-12-16": "@TOR",
+   "2026-12-18": "vs CHI",
+   "2026-12-20": "@NOP"
+  },
+  "TOR": {
+   "2026-12-14": "@CHA",
+   "2026-12-16": "vs SAS",
+   "2026-12-18": "vs GSW",
+   "2026-12-20": "vs HOU"
+  },
+  "UTA": {
+   "2026-12-14": "vs MIN",
+   "2026-12-16": "@CHI",
+   "2026-12-18": "@BOS",
+   "2026-12-20": "@CLE"
+  },
+  "WAS": {
+   "2026-12-14": "@BOS",
+   "2026-12-16": "@BOS",
+   "2026-12-18": "vs NYK",
+   "2026-12-20": "@BKN"
+  }
+ },
+ "players": [
+  {
+   "id": "2577",
+   "name": "Victor Wembanyama",
+   "team": "SAS",
+   "positions": [
+    "C"
+   ],
+   "average": 41.6,
+   "swing": 10.0
+  },
+  {
+   "id": "1970",
+   "name": "Luka Dončić",
+   "team": "LAL",
+   "positions": [
+    "PG"
+   ],
+   "average": 35.1,
+   "swing": 11.7
+  },
+  {
+   "id": "4760",
+   "name": "Cooper Flagg",
+   "team": "DAL",
+   "positions": [
+    "PG",
+    "SF",
+    "SG"
+   ],
+   "average": 34.7,
+   "swing": 11.9
+  },
+  {
+   "id": "1658",
+   "name": "Nikola Jokić",
+   "team": "DEN",
+   "positions": [
+    "C"
+   ],
+   "average": 34.0,
+   "swing": 9.8
+  },
+  {
+   "id": "1380",
+   "name": "Giannis Antetokounmpo",
+   "team": "MIA",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 32.4,
+   "swing": 8.1
+  },
+  {
+   "id": "1272",
+   "name": "Anthony Davis",
+   "team": "GSW",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 31.4,
+   "swing": 7.0
+  },
+  {
+   "id": "1613",
+   "name": "Karl-Anthony Towns",
+   "team": "NYK",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 30.9,
+   "swing": 6.6
+  },
+  {
+   "id": "2308",
+   "name": "Alperen Şengün",
+   "team": "HOU",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 29.6,
+   "swing": 8.9
+  },
+  {
+   "id": "1822",
+   "name": "Jayson Tatum",
+   "team": "BOS",
+   "positions": [
+    "PF",
+    "SF"
+   ],
+   "average": 29.6,
+   "swing": 6.8
+  },
+  {
+   "id": "2289",
+   "name": "Scottie Barnes",
+   "team": "TOR",
+   "positions": [
+    "PF",
+    "SF",
+    "SG"
+   ],
+   "average": 29.2,
+   "swing": 10.6
+  },
+  {
+   "id": "1957",
+   "name": "Shai Gilgeous-Alexander",
+   "team": "OKC",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 29.0,
+   "swing": 6.4
+  },
+  {
+   "id": "2267",
+   "name": "Cade Cunningham",
+   "team": "DET",
+   "positions": [
+    "PG"
+   ],
+   "average": 27.7,
+   "swing": 9.7
+  },
+  {
+   "id": "2133",
+   "name": "Anthony Edwards",
+   "team": "MIN",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 27.2,
+   "swing": 10.3
+  },
+  {
+   "id": "1747",
+   "name": "Jamal Murray",
+   "team": "DEN",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 27.0,
+   "swing": 8.3
+  },
+  {
+   "id": "2449",
+   "name": "Dyson Daniels",
+   "team": "ATL",
+   "positions": [
+    "PG",
+    "SF",
+    "SG"
+   ],
+   "average": 26.9,
+   "swing": 8.0
+  },
+  {
+   "id": "2304",
+   "name": "Franz Wagner",
+   "team": "ORL",
+   "positions": [
+    "PF",
+    "SF"
+   ],
+   "average": 26.6,
+   "swing": 8.5
+  },
+  {
+   "id": "1308",
+   "name": "Kawhi Leonard",
+   "team": "TOR",
+   "positions": [
+    "PF",
+    "SF",
+    "SG"
+   ],
+   "average": 26.4,
+   "swing": 5.8
+  },
+  {
+   "id": "1085",
+   "name": "Stephen Curry",
+   "team": "GSW",
+   "positions": [
+    "PG"
+   ],
+   "average": 25.6,
+   "swing": 9.6
+  },
+  {
+   "id": "2284",
+   "name": "Jalen Johnson",
+   "team": "ATL",
+   "positions": [
+    "PF",
+    "SF"
+   ],
+   "average": 25.3,
+   "swing": 9.1
+  },
+  {
+   "id": "1846",
+   "name": "Bam Adebayo",
+   "team": "MIA",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 25.0,
+   "swing": 10.1
+  },
+  {
+   "id": "1511",
+   "name": "Joel Embiid",
+   "team": "PHI",
+   "positions": [
+    "C"
+   ],
+   "average": 25.0,
+   "swing": 8.1
+  },
+  {
+   "id": "2181",
+   "name": "Deni Avdija",
+   "team": "POR",
+   "positions": [
+    "PF",
+    "SF",
+    "SG"
+   ],
+   "average": 24.9,
+   "swing": 8.5
+  },
+  {
+   "id": "1845",
+   "name": "Donovan Mitchell",
+   "team": "CLE",
+   "positions": [
+    "PG",
+    "SF",
+    "SG"
+   ],
+   "average": 24.8,
+   "swing": 6.1
+  },
+  {
+   "id": "2441",
+   "name": "Walker Kessler",
+   "team": "LAL",
+   "positions": [
+    "C"
+   ],
+   "average": 24.7,
+   "swing": 5.7
+  },
+  {
+   "id": "1362",
+   "name": "LeBron James",
+   "team": "PHI",
+   "positions": [
+    "PF",
+    "PG",
+    "SF"
+   ],
+   "average": 24.5,
+   "swing": 7.1
+  },
+  {
+   "id": "2458",
+   "name": "Paolo Banchero",
+   "team": "ORL",
+   "positions": [
+    "PF"
+   ],
+   "average": 24.2,
+   "swing": 7.0
+  },
+  {
+   "id": "2566",
+   "name": "Ausar Thompson",
+   "team": "DET",
+   "positions": [
+    "PF",
+    "SF",
+    "SG"
+   ],
+   "average": 24.0,
+   "swing": 9.1
+  },
+  {
+   "id": "2161",
+   "name": "Tyrese Haliburton",
+   "team": "IND",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 24.0,
+   "swing": 7.2
+  },
+  {
+   "id": "2455",
+   "name": "Chet Holmgren",
+   "team": "OKC",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 23.9,
+   "swing": 10.2
+  },
+  {
+   "id": "2722",
+   "name": "Stephon Castle",
+   "team": "SAS",
+   "positions": [
+    "PG",
+    "SF",
+    "SG"
+   ],
+   "average": 23.7,
+   "swing": 8.1
+  },
+  {
+   "id": "4891",
+   "name": "Darius Acuff Jr.",
+   "team": "SAC",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 23.5,
+   "swing": 6.6
+  },
+  {
+   "id": "2728",
+   "name": "Donovan Clingan",
+   "team": "POR",
+   "positions": [
+    "C"
+   ],
+   "average": 23.1,
+   "swing": 8.0
+  },
+  {
+   "id": "4748",
+   "name": "Cedric Coward",
+   "team": "MEM",
+   "positions": [
+    "SF",
+    "SG"
+   ],
+   "average": 23.0,
+   "swing": 7.3
+  },
+  {
+   "id": "1000",
+   "name": "Jimmy Butler III",
+   "team": "GSW",
+   "positions": [
+    "PF",
+    "SF",
+    "SG"
+   ],
+   "average": 22.6,
+   "swing": 5.7
+  },
+  {
+   "id": "1967",
+   "name": "Jalen Brunson",
+   "team": "NYK",
+   "positions": [
+    "PG"
+   ],
+   "average": 22.4,
+   "swing": 5.2
+  },
+  {
+   "id": "2126",
+   "name": "Tyrese Maxey",
+   "team": "PHI",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 22.4,
+   "swing": 7.7
+  },
+  {
+   "id": "2259",
+   "name": "Evan Mobley",
+   "team": "CLE",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 22.3,
+   "swing": 8.6
+  },
+  {
+   "id": "2438",
+   "name": "Jalen Duren",
+   "team": "DET",
+   "positions": [
+    "C"
+   ],
+   "average": 22.2,
+   "swing": 7.4
+  },
+  {
+   "id": "1240",
+   "name": "James Harden",
+   "team": "CLE",
+   "positions": [
+    "PG"
+   ],
+   "average": 22.2,
+   "swing": 7.0
+  },
+  {
+   "id": "2313",
+   "name": "Josh Giddey",
+   "team": "CHI",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 22.2,
+   "swing": 11.1
+  },
+  {
+   "id": "2316",
+   "name": "Austin Reaves",
+   "team": "LAL",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 22.0,
+   "swing": 8.1
+  },
+  {
+   "id": "2136",
+   "name": "Onyeka Okongwu",
+   "team": "ATL",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 22.0,
+   "swing": 7.0
+  },
+  {
+   "id": "1648",
+   "name": "Devin Booker",
+   "team": "PHX",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 21.9,
+   "swing": 7.2
+  },
+  {
+   "id": "2726",
+   "name": "Kel'el Ware",
+   "team": "MIL",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 21.8,
+   "swing": 9.1
+  },
+  {
+   "id": "2036",
+   "name": "Naz Reid",
+   "team": "CHA",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 21.8,
+   "swing": 8.3
+  },
+  {
+   "id": "1739",
+   "name": "Domantas Sabonis",
+   "team": "SAC",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 21.5,
+   "swing": 8.6
+  },
+  {
+   "id": "2157",
+   "name": "Immanuel Quickley",
+   "team": "TOR",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 21.5,
+   "swing": 7.7
+  },
+  {
+   "id": "2135",
+   "name": "Jaden McDaniels",
+   "team": "MIN",
+   "positions": [
+    "PF",
+    "SF"
+   ],
+   "average": 21.4,
+   "swing": 7.9
+  },
+  {
+   "id": "1535",
+   "name": "Julius Randle",
+   "team": "BKN",
+   "positions": [
+    "C",
+    "PF",
+    "SF"
+   ],
+   "average": 21.1,
+   "swing": 5.6
+  },
+  {
+   "id": "1945",
+   "name": "Trae Young",
+   "team": "WAS",
+   "positions": [
+    "PG"
+   ],
+   "average": 21.1,
+   "swing": 7.1
+  },
+  {
+   "id": "1934",
+   "name": "Isaiah Hartenstein",
+   "team": "OKC",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 21.0,
+   "swing": 6.1
+  },
+  {
+   "id": "4864",
+   "name": "Yaxel Lendeborg",
+   "team": "GSW",
+   "positions": [
+    "C",
+    "PF",
+    "SF"
+   ],
+   "average": 21.0,
+   "swing": 7.5
+  },
+  {
+   "id": "2275",
+   "name": "Day'Ron Sharpe",
+   "team": "BKN",
+   "positions": [
+    "C"
+   ],
+   "average": 20.9,
+   "swing": 7.5
+  },
+  {
+   "id": "4873",
+   "name": "Cameron Boozer",
+   "team": "MEM",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 20.8,
+   "swing": 8.8
+  },
+  {
+   "id": "2580",
+   "name": "Keyonte George",
+   "team": "UTA",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 20.8,
+   "swing": 8.4
+  },
+  {
+   "id": "1054",
+   "name": "Kyrie Irving",
+   "team": "DAL",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 20.8,
+   "swing": 6.8
+  },
+  {
+   "id": "1074",
+   "name": "Paul George",
+   "team": "BOS",
+   "positions": [
+    "PF",
+    "SF",
+    "SG"
+   ],
+   "average": 20.7,
+   "swing": 7.2
+  },
+  {
+   "id": "1711",
+   "name": "Jaylen Brown",
+   "team": "PHI",
+   "positions": [
+    "PF",
+    "SF",
+    "SG"
+   ],
+   "average": 20.6,
+   "swing": 8.6
+  },
+  {
+   "id": "2179",
+   "name": "LaMelo Ball",
+   "team": "MIN",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 20.6,
+   "swing": 7.9
+  },
+  {
+   "id": "1752",
+   "name": "Lauri Markkanen",
+   "team": "UTA",
+   "positions": [
+    "C",
+    "PF",
+    "SF"
+   ],
+   "average": 20.6,
+   "swing": 7.0
+  },
+  {
+   "id": "2090",
+   "name": "Ty Jerome",
+   "team": "MEM",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 20.4,
+   "swing": 7.7
+  },
+  {
+   "id": "4888",
+   "name": "Aday Mara",
+   "team": "OKC",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 20.3,
+   "swing": 7.7
+  },
+  {
+   "id": "2054",
+   "name": "Zion Williamson",
+   "team": "NOP",
+   "positions": [
+    "PF",
+    "SF"
+   ],
+   "average": 20.3,
+   "swing": 7.3
+  },
+  {
+   "id": "2714",
+   "name": "Kyshawn George",
+   "team": "WAS",
+   "positions": [
+    "SF",
+    "SG"
+   ],
+   "average": 20.2,
+   "swing": 6.4
+  },
+  {
+   "id": "1716",
+   "name": "Pascal Siakam",
+   "team": "IND",
+   "positions": [
+    "C",
+    "PF",
+    "SF"
+   ],
+   "average": 20.1,
+   "swing": 6.8
+  },
+  {
+   "id": "1350",
+   "name": "Rudy Gobert",
+   "team": "MIN",
+   "positions": [
+    "C"
+   ],
+   "average": 20.0,
+   "swing": 8.2
+  },
+  {
+   "id": "4737",
+   "name": "VJ Edgecombe",
+   "team": "PHI",
+   "positions": [
+    "PG",
+    "SF",
+    "SG"
+   ],
+   "average": 20.0,
+   "swing": 6.2
+  },
+  {
+   "id": "2752",
+   "name": "Cam Spencer",
+   "team": "MEM",
+   "positions": [
+    "PG",
+    "SF",
+    "SG"
+   ],
+   "average": 19.9,
+   "swing": 6.5
+  },
+  {
+   "id": "2301",
+   "name": "Davion Mitchell",
+   "team": "MIA",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 19.8,
+   "swing": 7.7
+  },
+  {
+   "id": "1697",
+   "name": "Ivica Zubac",
+   "team": "IND",
+   "positions": [
+    "C"
+   ],
+   "average": 19.7,
+   "swing": 7.1
+  },
+  {
+   "id": "1988",
+   "name": "Michael Porter Jr.",
+   "team": "NOP",
+   "positions": [
+    "PF",
+    "SF",
+    "SG"
+   ],
+   "average": 19.7,
+   "swing": 6.3
+  },
+  {
+   "id": "2474",
+   "name": "Moussa Diabaté",
+   "team": "CHA",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 19.6,
+   "swing": 7.1
+  },
+  {
+   "id": "4754",
+   "name": "Dylan Harper",
+   "team": "SAS",
+   "positions": [
+    "PG",
+    "SF",
+    "SG"
+   ],
+   "average": 19.5,
+   "swing": 7.5
+  },
+  {
+   "id": "4866",
+   "name": "AJ Dybantsa",
+   "team": "WAS",
+   "positions": [
+    "PF",
+    "SF",
+    "SG"
+   ],
+   "average": 19.4,
+   "swing": 5.9
+  },
+  {
+   "id": "1433",
+   "name": "Kevin Durant",
+   "team": "HOU",
+   "positions": [
+    "PF",
+    "SF"
+   ],
+   "average": 19.4,
+   "swing": 6.6
+  },
+  {
+   "id": "2055",
+   "name": "Nickeil Alexander-Walker",
+   "team": "ATL",
+   "positions": [
+    "PG",
+    "SF",
+    "SG"
+   ],
+   "average": 19.3,
+   "swing": 6.1
+  },
+  {
+   "id": "2086",
+   "name": "Tyler Herro",
+   "team": "MIL",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 19.3,
+   "swing": 9.5
+  },
+  {
+   "id": "1830",
+   "name": "Derrick White",
+   "team": "BOS",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 19.2,
+   "swing": 6.3
+  },
+  {
+   "id": "2574",
+   "name": "Amen Thompson",
+   "team": "HOU",
+   "positions": [
+    "PG",
+    "SF",
+    "SG"
+   ],
+   "average": 19.1,
+   "swing": 7.3
+  },
+  {
+   "id": "2564",
+   "name": "Brandin Podziemski",
+   "team": "GSW",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 19.0,
+   "swing": 6.7
+  },
+  {
+   "id": "1444",
+   "name": "Damian Lillard",
+   "team": "POR",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 19.0,
+   "swing": 5.3
+  },
+  {
+   "id": "2001",
+   "name": "RJ Barrett",
+   "team": "TOR",
+   "positions": [
+    "PF",
+    "SF",
+    "SG"
+   ],
+   "average": 19.0,
+   "swing": 7.2
+  },
+  {
+   "id": "1583",
+   "name": "Jusuf Nurkić",
+   "team": "UTA",
+   "positions": [
+    "C"
+   ],
+   "average": 18.8,
+   "swing": 10.3
+  },
+  {
+   "id": "1787",
+   "name": "Jarrett Allen",
+   "team": "CLE",
+   "positions": [
+    "C"
+   ],
+   "average": 18.6,
+   "swing": 7.7
+  },
+  {
+   "id": "2590",
+   "name": "Anthony Black",
+   "team": "ORL",
+   "positions": [
+    "PG",
+    "SF",
+    "SG"
+   ],
+   "average": 18.5,
+   "swing": 7.4
+  },
+  {
+   "id": "2156",
+   "name": "Jalen Smith",
+   "team": "CHI",
+   "positions": [
+    "C",
+    "PF"
+   ],
+   "average": 18.5,
+   "swing": 8.2
+  },
+  {
+   "id": "1831",
+   "name": "OG Anunoby",
+   "team": "NYK",
+   "positions": [
+    "PF",
+    "SF"
+   ],
+   "average": 18.3,
+   "swing": 6.7
+  },
+  {
+   "id": "4862",
+   "name": "Caleb Wilson",
+   "team": "CHI",
+   "positions": [
+    "PF",
+    "SF"
+   ],
+   "average": 18.2,
+   "swing": 10.1
+  },
+  {
+   "id": "4882",
+   "name": "Darryn Peterson",
+   "team": "UTA",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "average": 18.1,
+   "swing": 7.8
+  },
+  {
+   "id": "2143",
+   "name": "Desmond Bane",
+   "team": "ORL",
+   "positions": [
+    "PG",
+    "SF",
+    "SG"
+   ],
+   "average": 18.1,
+   "swing": 6.1
+  }
+ ]
+}

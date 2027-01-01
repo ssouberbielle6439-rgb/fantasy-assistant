@@ -43,7 +43,7 @@ from datetime import date
 from statistics import NormalDist
 from typing import Callable, Iterator
 
-from .lineup import FutureGame
+from .lineup import FutureGame, Slot, pass_values, plan_week
 from .lockin import value_of_waiting
 
 SIMULATIONS = 10_000   # about +-1 percentage point (95% confidence) on the win probability
@@ -81,6 +81,30 @@ class TeamWeek:
     def total_now(self) -> float:
         """The total if nothing else happens (each slot's current or kept score)."""
         return sum(s.score for s in self.slots)
+
+
+def planned_week(slots: list[Slot], values: dict[str, float],
+                 games_left: dict[str, list[FutureGame]], positions: dict[str, set[str]],
+                 playing_now: set[str] = frozenset()) -> TeamWeek:
+    """The rest of the week if this lineup (today's locks already made)
+    follows the app: each open slot waits on the player the week plan gives it
+    (advise's 'Waiting on' column), who locks by his lock bars and the floor.
+
+    `values`: each player's week value (lineup.player_values).
+    """
+    locked_in = {s.player_id for s in slots if s.locked}
+    remaining = {p: v for p, v in values.items() if p not in locked_in}
+    plan = plan_week(slots, pass_values(slots, remaining), positions, playing_now)
+    week = []
+    for s in slots:
+        if s.locked:
+            week.append(SlotPlan(s.label, s.player_id, s.score, locked=True))
+            continue
+        pid = plan.assignment.get(s.label)
+        # A planned player with no games left keeps the score he has (his pass value).
+        kept = 0.0 if pid is None or pid in games_left else plan.slot_value(s.label)
+        week.append(SlotPlan(s.label, pid, kept))
+    return TeamWeek(tuple(week))
 
 
 @dataclass(frozen=True)
