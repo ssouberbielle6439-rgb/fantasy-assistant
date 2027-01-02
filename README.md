@@ -4,6 +4,8 @@
 
 In Sleeper's **Lock-In Mode** for fantasy basketball, only one game per player counts each week. After each game you choose: **lock** the score, or **pass** and let his next game replace it, with no going back. This app treats that as an *optimal stopping* problem. It reads my real league from Sleeper, forecasts every player's remaining games, and tells me what to lock, which slot to lock it in, and why. A Gemini chat lets me ask about it in plain English, and every number in its answers comes from the app.
 
+**[Try the demo](https://ssouberbielle6439-rgb.github.io/fantasy-assistant/demo/)**: two random teams play a week in your browser, and the app shows what it locks each night and why. No Sleeper account needed.
+
 **Built with:** Python, Sleeper API, Gemini function calling, pytest
 
 ## Example
@@ -65,7 +67,7 @@ service.py, the engine
 - **Injury news:** have Gemini read the official NBA injury report and news to sharpen each player's chance to play, with a source link for every claim.
 - **Web app:** a FastAPI site with a Lineup tab and a Chat tab, plus a demo mode with a frozen sample week so anyone can click through without a Sleeper account.
 
-Done so far: league and scoring from Sleeper, the lock-in engine, whole-lineup advice, the advice log and grading, box-score slot scores, live tip-off detection, the tuned player averages, the AI chat, the win probability, and grading the odds calls.
+Done so far: league and scoring from Sleeper, the lock-in engine, whole-lineup advice, the advice log and grading, box-score slot scores, live tip-off detection, the tuned player averages, the AI chat, the win probability, grading the odds calls, and the browser demo.
 
 ## Setup and commands
 

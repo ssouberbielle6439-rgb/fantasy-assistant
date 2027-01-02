@@ -48,6 +48,8 @@ REAL_WEEK = -1             # the simulated weeks are numbered from 0, so the wee
 CHANCE_TO_PLAY = PLAY_CHANCE[None][0]   # a healthy player's chance to play
 
 LOCK, WAIT = "LOCK", "WAIT"
+FINAL = "FINAL"            # what the page shows instead once he has no games left
+BENCH = "Bench"
 ONE_DAY = timedelta(days=1)
 
 
@@ -68,7 +70,7 @@ class Call:
     opponent: str | None    # tonight's game ("vs BOS"); None: an earlier score, locked tonight
     score: float | None     # None: he sat out
     verdict: str            # LOCK or WAIT
-    slot: str               # LOCK: the slot he's locked in; WAIT: the slot he sits in
+    slot: str               # where he sits after tonight's moves (or BENCH)
     reason: str
     final: bool             # he has no games left, so there's nothing left to wait for
 
@@ -87,6 +89,7 @@ class DemoTeam:
         self.slots = slots
         self.games = games                             # player -> all his games this week
         self.last_game: dict[str, float | None] = {}   # player -> his latest score (None: sat out)
+        self.final: set[str] = set()                   # players whose last game filled their slot
 
     # ---------- What's left ----------
 
@@ -164,13 +167,18 @@ class DemoTeam:
         moves = lock_order(self.slots, moves, self.positions)
         self.slots, _ = apply_moves(self.slots, moves, self.positions)
 
+        self.final |= {pid for pid in before if pid not in left}
+
         locks = {m.player_id: m for m in moves}
         held_back = {m.player_id for m in held}
-        return [self._call(pid, slot, locks.get(pid), pid in held_back, floor,
+        # Someone else's lock can move a waiting player to another slot, so look
+        # up where he sits now, not where he sat when his game started.
+        now_in = {s.player_id: s.label for s in self.slots}
+        return [self._call(pid, now_in.get(pid, BENCH), locks.get(pid), pid in held_back, floor,
                            values.get(pid, 0.0), len(left.get(pid, [])), tonight.get(pid))
-                for pid, slot in before.items() if pid in tonight or pid in locks]
+                for pid in before if pid in tonight or pid in locks]
 
-    def _call(self, pid: str, slot: Slot, lock: LockMove | None, held: bool, floor: float,
+    def _call(self, pid: str, slot: str, lock: LockMove | None, held: bool, floor: float,
               waiting: float, games: int, game: FutureGame | None) -> Call:
         """The verdict on one score and the reason for it.
 
@@ -200,8 +208,7 @@ class DemoTeam:
             reason = f"{score:.1f} is about what we'd expect from waiting ({more}), so keep the " \
                      f"chance of a bigger one."
         return Call(self.players[pid], game.opponent if game else None, score,
-                    LOCK if lock else WAIT, lock.to_label if lock else slot.label, reason,
-                    not games)
+                    LOCK if lock else WAIT, slot, reason, not games)
 
 
 @dataclass(frozen=True)
@@ -304,9 +311,14 @@ class DemoWeek:
                     "games": [{"day": f"{g.day:%a}", "opponent": g.opponent}
                               for g in left.get(pid, [])]}
 
+        def status(s: Slot) -> str | None:
+            if s.player_id is None:
+                return None
+            return FINAL if s.player_id in team.final else LOCK if s.locked else WAIT
+
         seated = {s.player_id for s in team.slots}
         return {"slots": [{"label": s.label, "player": player(s.player_id), "score": s.score,
-                           "locked": s.locked} for s in team.slots],
+                           "status": status(s)} for s in team.slots],
                 # Benched to make room for a lock; back in a slot when he plays.
                 "bench": [player(pid) for pid in team.players if pid not in seated],
                 "total": team.total()}
@@ -315,8 +327,8 @@ class DemoWeek:
 def _night_dict(night: Night) -> dict:
     def call(c: Call) -> dict:
         return {"name": c.player.name, "team": c.player.team, "opponent": c.opponent,
-                "score": c.score, "verdict": c.verdict, "slot": c.slot, "reason": c.reason,
-                "final": c.final}
+                "score": c.score, "verdict": FINAL if c.final else c.verdict, "slot": c.slot,
+                "reason": c.reason}
     return {"date": night.day.isoformat(), "name": f"{night.day:%A}",
             "mine": [call(c) for c in night.mine], "theirs": [call(c) for c in night.theirs],
             "percent": night.percent, "change": night.change}

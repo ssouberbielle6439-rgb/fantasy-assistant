@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import random
+import re
 import subprocess
 import sys
 from datetime import date
@@ -10,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from fantasy_assistant import demo
+from fantasy_assistant import demo, winprob
 from fantasy_assistant.lineup import can_fill
 from fantasy_assistant.profile import PlayerProfile
 from fantasy_assistant.schedule import Game
@@ -83,6 +84,20 @@ def test_every_final_score_is_a_game_he_really_played(played_weeks):
                 assert s.score == expected
 
 
+def test_every_call_names_the_slot_he_sits_in_after_tonights_moves(played_weeks):
+    benched = 0
+    for week, nights in played_weeks:
+        for night, lineups in zip(week.nights, nights):
+            for calls, slots in zip((night.mine, night.theirs), lineups):
+                sits_in = {pid: label for label, _, pid, _, _ in slots if pid}
+                for c in calls:
+                    assert c.slot == sits_in.get(c.player.id, demo.BENCH)
+                    if c.slot == demo.BENCH:
+                        assert c.verdict == demo.WAIT and not c.final   # he still has a game
+                        benched += 1
+    assert benched   # it does happen, so the bench case above was really checked
+
+
 def test_everyone_who_plays_gets_a_call_and_the_reason_fits_it(played_weeks):
     seen = set()
     for week, _ in played_weeks:
@@ -146,6 +161,31 @@ def test_a_score_under_the_floor_says_so():
     assert all("under tonight's 23-point minimum" in c.reason for c in calls)
 
 
+def test_week_4846_boozer_shows_util2_after_ware_is_locked_in_pf():
+    # Found 12/31: Boozer's call still said PF, the slot he had before the swap.
+    week = demo.new_week(DATA, 4846)
+    calls = {c.player.name: c for c in week.play_night().mine}
+    assert (calls["Kel'el Ware"].verdict, calls["Kel'el Ware"].slot) == (demo.LOCK, "PF")
+    assert (calls["Cameron Boozer"].verdict, calls["Cameron Boozer"].slot) == (demo.WAIT, "UTIL2")
+
+
+def test_page_shows_final_for_anyone_with_no_games_left(played_weeks):
+    seen = set()
+    for week, _ in played_weeks:
+        page = week.to_dict()
+        for side in ("mine", "theirs"):
+            last_call = {}   # player -> (what the page showed, whether that was his last game)
+            for shown, night in zip(page["nights"], week.nights):
+                for c, call in zip(shown[side], getattr(night, side)):
+                    assert c["verdict"] == (demo.FINAL if call.final else call.verdict)
+                    last_call[c["name"]] = c["verdict"]
+            # The lineup agrees with his last call, so a midweek lock still says LOCK on Sunday.
+            for s in page[side]["slots"]:
+                assert s["status"] == last_call[s["player"]["name"]]
+                seen.add(s["status"])
+    assert seen == {demo.LOCK, demo.FINAL}
+
+
 # ---------- The odds and the deal ----------
 
 @pytest.mark.parametrize("seed", range(5))
@@ -192,6 +232,21 @@ def test_the_page_gets_plain_json():
 
 
 # ---------- What the browser loads ----------
+
+def test_page_loads_exactly_the_engine_files_the_demo_imports():
+    script = (ROOT / "demo" / "demo.js").read_text(encoding="utf-8")
+    listed = re.search(r"ENGINE_FILES = \[(.*?)\]", script, re.DOTALL).group(1)
+    assert set(re.findall(r'"(.+?)"', listed)) == {
+        "__init__.py", "demo.py", "lineup.py", "lockin.py", "settings.py", "winprob.py"}
+    # Without this file GitHub Pages leaves out __init__.py (the name starts with _).
+    assert (ROOT / ".nojekyll").exists()
+
+
+def test_page_states_the_real_number_of_simulated_weeks():
+    page = " ".join((ROOT / "demo" / "index.html").read_text(encoding="utf-8").split())
+    assert (f"{demo.SIMULATIONS:,} simulated weeks per night, accurate to about 2 points; "
+            f"the full app uses {winprob.SIMULATIONS:,}.") in page
+
 
 def test_demo_needs_only_the_standard_library_and_the_engine():
     """Pyodide has no requests, dotenv or nba_api unless the page downloads them."""

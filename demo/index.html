@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lock-In demo: play a fantasy week</title>
+<meta name="description" content="Two random fantasy basketball teams play a week of Lock-In Mode. See what the app locks each night, and why.">
+<meta name="theme-color" content="#101623">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='%23f5853f' stroke-width='2.5' d='M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11'/><rect x='4.5' y='11' width='15' height='10.5' rx='2.5' fill='%23f5853f'/></svg>">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="demo.css">
+<script src="demo.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Lock it in, or wait for a bigger night?</h1>
+    <p class="intro">In Lock-In fantasy basketball, only one game per player counts each week.
+      After each game you lock in his score or wait, and if you wait, his next game replaces it,
+      even if it's worse.</p>
+    <p class="muted">Here the app plays the week for both teams. Press “Play tonight” to watch
+      what it locks, and why.</p>
+  </header>
+
+  <section class="card matchup" aria-label="Matchup">
+    <p class="week-line"><a id="week-link" title="Link to this exact week">Week</a>
+      <span id="night-label" class="muted"></span></p>
+    <div class="scoreboard">
+      <div><span class="label">You</span><span id="my-total" class="total">–</span></div>
+      <div><span class="label">Your win probability</span><span id="odds" class="odds">–</span>
+        <span id="odds-change" class="muted"></span></div>
+      <div><span class="label">Them</span><span id="their-total" class="total">–</span></div>
+    </div>
+    <p id="result" class="result" hidden></p>
+  </section>
+
+  <!-- On a phone this bar stays at the bottom of the screen. -->
+  <div class="controls">
+    <p id="status" class="loading" role="status">Loading the Python engine (the first visit takes longest)…</p>
+    <div class="buttons">
+      <button id="play" class="primary" disabled>Play tonight</button>
+      <button id="new-teams" disabled>New teams</button>
+    </div>
+  </div>
+
+  <div class="columns">
+    <div class="column">
+      <section class="card">
+        <h2 id="calls-title">Tonight's calls</h2>
+        <div id="my-calls"><p class="muted">Nobody has played yet.</p></div>
+        <details id="their-calls-box" hidden>
+          <summary id="their-calls-title"></summary>
+          <div id="their-calls"></div>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>Your win probability, night by night</h2>
+        <div id="chart" class="chart"></div>
+        <details>
+          <summary>Show the numbers</summary>
+          <table>
+            <thead><tr><th>After</th><th>Win probability</th><th>Change</th></tr></thead>
+            <tbody id="odds-table"></tbody>
+          </table>
+        </details>
+        <p class="muted small">2,000 simulated weeks per night, accurate to about 2 points;
+          the full app uses 10,000.</p>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Lineups</h2>
+      <div class="lineup-head"><span>You</span><span>Them</span></div>
+      <ol id="lineups" class="lineups"></ol>
+      <p id="bench" class="muted small"></p>
+      <p class="muted small"><b>Locked</b>: the score is kept for the week.
+        <b>Final</b>: he has no games left. <b>Open</b>: his next game replaces the score.</p>
+    </section>
+  </div>
+
+  <footer class="muted small">
+    <p>The players, their averages and the schedule (December 14 to 20, 2026) are real. Every
+      score is simulated from those averages.</p>
+    <p>This runs the app's own Python code in your browser.
+      <a href="https://github.com/ssouberbielle6439-rgb/fantasy-assistant">See the code on GitHub</a></p>
+  </footer>
+  <noscript><p>This demo needs JavaScript turned on.</p></noscript>
+</main>
+</body>
+</html>
